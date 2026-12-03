@@ -72,6 +72,17 @@ final class ItemRepositoryTest extends KernelTestCase
         self::assertNotContains($announcement, $ids);
     }
 
+    public function testPinnedItemsAreLoadedWhole(): void
+    {
+        $roomId = 70_040;
+        $material = $this->insertItem($roomId, 'material', pinned: true);
+
+        $this->repository->getPinnedItemsByRoomIdAndType($roomId, ['material']);
+
+        // a later lookup in the same request gets the entity from the identity map
+        self::assertSame('material', $this->repository->find($material)?->getType());
+    }
+
     public function testGetPinnedItemsByRoomIdAndTypeWithEmptyTypesReturnsAll(): void
     {
         $roomId = 70_030;
