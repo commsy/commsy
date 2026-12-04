@@ -58,6 +58,7 @@ final class GroupRoomOpenedMailTest extends AbstractApplicationTestCase
 
         $this->client->request('GET', "/room/$this->roomId/group/create");
         $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
         $this->groupId = (int) $this->client->getRequest()->attributes->get('itemId');
     }
 

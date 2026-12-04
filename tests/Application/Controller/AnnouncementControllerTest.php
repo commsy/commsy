@@ -128,6 +128,7 @@ class AnnouncementControllerTest extends AbstractApplicationTestCase
         $this->client->request('GET', "/room/$this->roomId/announcement/create");
         $this->assertResponseRedirects();
         $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
         $itemId = (int) $this->client->getRequest()->attributes->get('itemId');
 
         $crawler = $this->client->request('GET', "/room/$this->roomId/announcement/$itemId/edit");

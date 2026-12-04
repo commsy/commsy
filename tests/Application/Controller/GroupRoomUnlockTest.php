@@ -81,6 +81,7 @@ final class GroupRoomUnlockTest extends AbstractApplicationTestCase
     {
         $this->client->request('GET', "/room/$roomId/group/create");
         $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
         $groupId = (int) $this->client->getRequest()->attributes->get('itemId');
 
         $crawler = $this->client->request('GET', "/room/$roomId/group/$groupId/edit");

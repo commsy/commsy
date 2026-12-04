@@ -306,6 +306,7 @@ class RubricListActionsTest extends AbstractApplicationTestCase
         // a new date starts from a moment, as the create button of the list passes it
         $this->client->request('GET', "/room/$this->roomId/$rubric/create" . ('date' === $rubric ? '/now' : ''));
         $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
         $itemId = (int) $this->client->getRequest()->attributes->get('itemId');
         $this->assertGreaterThan(0, $itemId);
         $this->connection()->update('items', ['draft' => 0], ['item_id' => $itemId]);

@@ -91,6 +91,7 @@ final class ItemSendRecipientsTest extends AbstractApplicationTestCase
         $this->client->request('GET', 'date' === $rubric ? "/room/{$this->roomId}/date/create/now" : "/room/{$this->roomId}/{$rubric}/create");
         self::assertResponseRedirects();
         $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
         $itemId = (int) $this->client->getRequest()->attributes->get('itemId');
         $this->client->request('POST', "/room/{$this->roomId}/item/{$itemId}/undraft", [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
 

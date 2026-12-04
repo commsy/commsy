@@ -110,6 +110,7 @@ class DashboardControllerTest extends AbstractApplicationTestCase
         $this->client->request('GET', "/room/$this->privateRoomId/date/create/now");
         $this->assertResponseRedirects();
         $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
         $itemId = (int) $this->client->getRequest()->attributes->get('itemId');
         $connection = self::getContainer()->get(Connection::class);
         $connection->update('items', ['draft' => 0], ['item_id' => $itemId]);

@@ -152,6 +152,7 @@ class DateControllerTest extends AbstractApplicationTestCase
         $this->client->request('GET', "/room/$this->roomId/date/create/now");
         $this->assertResponseRedirects();
         $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
         $itemId = (int) $this->client->getRequest()->attributes->get('itemId');
 
         $crawler = $this->client->request('GET', "/room/$this->roomId/date/$itemId/edit");

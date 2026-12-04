@@ -87,6 +87,7 @@ class DateSeriesDeleteTest extends AbstractApplicationTestCase
         $this->client->request('GET', "/room/$this->roomId/date/create/now");
         self::assertResponseRedirects();
         $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
         $originalId = (int) $this->client->getRequest()->attributes->get('itemId');
 
         $startDay = (string) $this->connection()->fetchOne('SELECT start_day FROM dates WHERE item_id = ?', [$originalId]);

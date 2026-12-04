@@ -33,6 +33,7 @@ class ServerControllerTest extends AbstractApplicationTestCase
         ]);
 
         $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
         $this->assertRouteSame('app_server_show');
         $this->assertAnySelectorTextContains('a', 'Testportal');
     }

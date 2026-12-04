@@ -203,6 +203,7 @@ class DiscussionControllerTest extends AbstractApplicationTestCase
         $this->client->request('GET', "/room/$this->roomId/discussion/create");
         $this->assertResponseRedirects();
         $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
 
         return (int) $this->client->getRequest()->attributes->get('itemId');
     }
