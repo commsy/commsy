@@ -65,6 +65,7 @@ class AccountIndexDetailChangeStatusType extends AbstractType
                 'expanded' => true,
                 'choices' => [
                     'Close' => 'close',
+                    'Reading-user' => 'reading-user',
                     'User' => 'user',
                     'Moderator' => 'moderator',
                 ],

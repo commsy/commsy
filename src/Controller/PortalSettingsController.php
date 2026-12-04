@@ -1917,20 +1917,15 @@ class PortalSettingsController extends AbstractController
         $userChangeStatus->setUserID($user->getUserID());
         $userChangeStatus->setLastLogin($user->getLastLogin());
 
-        $userStatus = $user->getStatus();
-        $currentStatus = 'Moderator';
-        if (0 == $userStatus) {
-            $currentStatus = 'Close';
-        } elseif (2 == $userStatus) {
-            $currentStatus = 'User';
-        } elseif (3 == $userStatus) {
-            $currentStatus = 'Moderator';
+        $userStatus = (int) $user->getStatus();
+        $currentStatus = self::auditStatusName($userStatus);
+
+        $userChangeStatus->setCurrentStatus($translator->trans(ucfirst($currentStatus), [], 'portal'));
+        // An account in application has no counterpart among the choices, so
+        // nothing is preselected and an empty choice leaves the status alone.
+        if ('applying' !== $currentStatus) {
+            $userChangeStatus->setNewStatus($currentStatus);
         }
-
-        $trans = $translator->trans($currentStatus, [], 'portal');
-
-        $userChangeStatus->setCurrentStatus($trans);
-        $userChangeStatus->setNewStatus(strtolower($currentStatus));
         $userChangeStatus->setContact($user->isContact());
         $userChangeStatus->setLoginIsDeactivated(!$user->getCanImpersonateAnotherUser());
         $userChangeStatus->setImpersonateExpiryDate($user->getImpersonateExpiryDate());
@@ -1951,9 +1946,12 @@ class PortalSettingsController extends AbstractController
 
             /** @var PortalUserChangeStatus $data */
             $data = $form->getData();
-            $newStatus = $data->getNewStatus();
+            $newStatus = $data->getNewStatus() ?? $currentStatus;
             if (0 == strcmp($newStatus, 'user')) {
                 $user->makeUser();
+                $accountManager->unlock($account);
+            } elseif (0 == strcmp($newStatus, 'reading-user')) {
+                $user->setStatus(4);
                 $accountManager->unlock($account);
             } elseif (0 == strcmp($newStatus, 'moderator')) {
                 $user->makeModerator();
@@ -1981,9 +1979,9 @@ class PortalSettingsController extends AbstractController
 
             $user->save();
 
-            // $userStatus was read before the form ran, so it still holds what
-            // the account was.
-            $this->recordStatusChange($auditLogger, $portal, $account, self::auditStatusName((int) $userStatus), $newStatus);
+            // $currentStatus was read before the form ran, so it still holds
+            // what the account was.
+            $this->recordStatusChange($auditLogger, $portal, $account, $currentStatus, $newStatus);
 
             // Withdrawing or time-limiting the right to take an account over is
             // itself an act over who may impersonate whom, so it belongs in the
@@ -2363,7 +2361,8 @@ class PortalSettingsController extends AbstractController
 
     /**
      * Name of a portal user status as the audit log stores it. The detail form
-     * offers the same words for the statuses it can set.
+     * offers the same words for the statuses it can set, and their capitalised
+     * form is the translation key.
      */
     private static function auditStatusName(int $status): string
     {

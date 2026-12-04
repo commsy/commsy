@@ -84,12 +84,12 @@ class PortalUserChangeStatus
         return $this;
     }
 
-    public function getNewStatus(): string
+    public function getNewStatus(): ?string
     {
         return $this->newStatus;
     }
 
-    public function setNewStatus(string $newStatus): self
+    public function setNewStatus(?string $newStatus): self
     {
         $this->newStatus = $newStatus;
 

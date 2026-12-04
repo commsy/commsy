@@ -20,6 +20,7 @@ use App\Entity\Account;
 use App\Entity\AuditLogEntry;
 use App\Repository\AuditLogEntryRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\Factory\AccountFactory;
 use Tests\Factory\AuthSourceLocalFactory;
 use Tests\Factory\PortalFactory;
@@ -233,6 +234,66 @@ final class AccountAdminAuditTest extends AbstractApplicationTestCase
     }
 
     /**
+     * The status form knew only three statuses and preselected "moderator" for
+     * any other, so saving it for a reading user raised that person.
+     */
+    public function testSavingTheStatusFormKeepsAReadingUserReading(): void
+    {
+        ['moderator' => $moderator, 'target' => $target] = $this->createScenario();
+        $this->setPortalStatus($target, 4);
+
+        $crawler = $this->openStatusForm($moderator, $target);
+        self::assertContains(
+            $crawler->filter('#account_index_detail_change_status_currentStatus')->attr('value'),
+            ['Lesende/r BenutzerIn', 'Reading user'],
+            'the account language decides which one'
+        );
+
+        $form = $crawler->selectButton('account_index_detail_change_status[save]')->form();
+        self::assertSame('reading-user', $form['account_index_detail_change_status[newStatus]']->getValue());
+        $form->setValues(['account_index_detail_change_status[contact]' => '1']);
+        $this->client->submit($form);
+
+        self::assertSame(4, $this->portalStatus($target));
+        self::assertSame([], $this->entries());
+    }
+
+    public function testTheStatusFormLowersAUserToReading(): void
+    {
+        ['moderator' => $moderator, 'target' => $target] = $this->createScenario();
+
+        $this->submitStatusForm($moderator, $target, 'reading-user');
+
+        self::assertSame(4, $this->portalStatus($target));
+        self::assertSame(['from' => 'user', 'to' => 'reading-user'], $this->singleEntry()->getDetails());
+    }
+
+    /**
+     * An account in application has no counterpart among the choices, so
+     * nothing is preselected and saving without a choice keeps the status.
+     */
+    public function testSavingTheStatusFormWithoutAChoiceKeepsAnApplication(): void
+    {
+        ['moderator' => $moderator, 'target' => $target] = $this->createScenario();
+        $this->setPortalStatus($target, 1);
+
+        $crawler = $this->openStatusForm($moderator, $target);
+        self::assertContains(
+            $crawler->filter('#account_index_detail_change_status_currentStatus')->attr('value'),
+            ['In Beantragung', 'In application'],
+            'the account language decides which one'
+        );
+
+        $form = $crawler->selectButton('account_index_detail_change_status[save]')->form();
+        self::assertFalse($form['account_index_detail_change_status[newStatus]']->hasValue());
+        $form->setValues(['account_index_detail_change_status[contact]' => '1']);
+        $this->client->submit($form);
+
+        self::assertSame(1, $this->portalStatus($target));
+        self::assertSame([], $this->entries());
+    }
+
+    /**
      * @return array{portal: mixed, moderator: mixed, target: mixed}
      */
     private function createScenario(): array
@@ -261,10 +322,19 @@ final class AccountAdminAuditTest extends AbstractApplicationTestCase
         return ['portal' => $portal, 'moderator' => $moderator, 'target' => $target];
     }
 
+    private function submitStatusForm(Account $moderator, Account $target, string $newStatus): void
+    {
+        $form = $this->openStatusForm($moderator, $target)
+            ->selectButton('account_index_detail_change_status[save]')
+            ->form();
+        $form['account_index_detail_change_status[newStatus]'] = $newStatus;
+        $this->client->submit($form);
+    }
+
     /**
      * The status route addresses the portal-level user row, not the account.
      */
-    private function submitStatusForm(Account $moderator, Account $target, string $newStatus): void
+    private function openStatusForm(Account $moderator, Account $target): Crawler
     {
         $portalId = $moderator->getPortal()->getId();
         $this->loginAsUser($portalId, $moderator->getUsername(), $moderator->getPlainPassword());
@@ -279,9 +349,7 @@ final class AccountAdminAuditTest extends AbstractApplicationTestCase
         );
         $this->assertResponseIsSuccessful();
 
-        $form = $crawler->selectButton('account_index_detail_change_status[save]')->form();
-        $form['account_index_detail_change_status[newStatus]'] = $newStatus;
-        $this->client->submit($form);
+        return $crawler;
     }
 
     /**
@@ -348,6 +416,16 @@ final class AccountAdminAuditTest extends AbstractApplicationTestCase
             ->executeStatement(
                 'UPDATE user SET status = ? WHERE account_id = ? AND context_id = ?',
                 [$status, $account->getId(), $account->getPortal()?->getId()]
+            );
+    }
+
+    private function portalStatus(Account $account): int
+    {
+        return (int) static::getContainer()->get(EntityManagerInterface::class)
+            ->getConnection()
+            ->fetchOne(
+                'SELECT status FROM user WHERE account_id = ? AND context_id = ?',
+                [$account->getId(), $account->getPortal()?->getId()]
             );
     }
 
