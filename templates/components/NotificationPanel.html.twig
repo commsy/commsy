@@ -32,7 +32,8 @@
             {% else %}
                 <ul class="uk-comment-list">
                     {% for group in panel.groups %}
-                        {% set origin = group.origin %}
+                        {# The headline names the newest event, as the rubric feed and detail page do;
+                           the full history sits in the event icons below. #}
                         {% set latest = group.latest %}
                         {% set p = latest.payload %}
                         {% set icon = rubricIcons[group.sourceItemType]|default('uk-icon-bell-o') %}
@@ -50,25 +51,25 @@
                                 {% endif %}
                                 <header class="uk-comment-header uk-margin-remove uk-flex">
                                     <div class="uk-margin-right uk-flex-item-none">
-                                        {% if origin.payload.actorId %}
-                                            <a href="{{ path('app_user_detail', {'roomId': group.contextId, 'itemId': origin.payload.actorId}) }}">
+                                        {% if latest.payload.actorId %}
+                                            <a href="{{ path('app_user_detail', {'roomId': group.contextId, 'itemId': latest.payload.actorId}) }}">
                                                 {# alt="" marks the avatar decorative: the name is already in the row and in the
                                                    link. It also keeps Firefox from painting a placeholder ring in the link colour
                                                    while it is still deciding what the image is. #}
                                                 <img class="uk-thumbnail uk-border-circle cs-comment-thumbnail" width="42" height="42" alt=""
-                                                     src="{{ path('app_user_image', {'roomId': group.contextId, 'itemId': origin.payload.actorId}) }}"
-                                                     title="{{ origin.actorName }}" data-uk-tooltip>
+                                                     src="{{ path('app_user_image', {'roomId': group.contextId, 'itemId': latest.payload.actorId}) }}"
+                                                     title="{{ latest.actorName }}" data-uk-tooltip>
                                             </a>
                                         {% else %}
                                             <img class="uk-thumbnail uk-border-circle cs-comment-thumbnail" width="42" height="42" alt=""
-                                                 src="{{ path('app_user_guestimage') }}" title="{{ origin.actorName|default('') }}" data-uk-tooltip>
+                                                 src="{{ path('app_user_guestimage') }}" title="{{ latest.actorName|default('') }}" data-uk-tooltip>
                                         {% endif %}
                                         <div class="uk-comment-meta">
                                             <span class="uk-text-nowrap">
-                                                {% if origin.createdAt|date("d.m.Y") == "now"|date("d.m.Y") %}
-                                                    {{ 'today'|trans({})|capitalize }}, {{ origin.createdAt|date("H:i") }}
+                                                {% if latest.createdAt|date("d.m.Y") == "now"|date("d.m.Y") %}
+                                                    {{ 'today'|trans({})|capitalize }}, {{ latest.createdAt|date("H:i") }}
                                                 {% else %}
-                                                    {{ origin.createdAt|format_date }}
+                                                    {{ latest.createdAt|format_date }}
                                                 {% endif %}
                                             </span>
                                         </div>
@@ -82,10 +83,10 @@
                                             {% else %}<span{% if group.unread %} class="uk-text-bold"{% endif %}>{{ group.title }}</span>{% endif %}
                                         </h4>
                                         <div class="uk-comment-meta">
-                                            {%- if origin.action.value == 'created' -%}
-                                                {{ 'createdBy'|trans({'%name%': origin.payload.creatorName|default(origin.actorName)}, 'notification') }}
+                                            {%- if latest.action.value == 'created' -%}
+                                                {{ 'createdBy'|trans({'%name%': latest.payload.creatorName|default(latest.actorName)}, 'notification') }}
                                             {%- else -%}
-                                                {{ ('action.' ~ origin.action.value)|trans({}, 'notification') }} {{ 'byCreator'|trans({'%name%': origin.actorName}, 'notification') }}
+                                                {{ ('action.' ~ latest.action.value)|trans({}, 'notification') }} {{ 'byCreator'|trans({'%name%': latest.actorName}, 'notification') }}
                                             {%- endif -%}
                                             {%- if group.sourceItemType == 'date' and start %} &middot; {{ start|format_date }}{% if not p.wholeDay %}, {{ start|format_time('short') }}{% endif %}{% if end and end != start and not p.wholeDay %} – {{ end|format_time('short') }}{% endif %}{% if p.place %}, {{ p.place }}{% endif %}{% endif %}
                                             {%- if group.sourceItemType == 'material' and p.materialAuthor %} &middot; {{ p.materialAuthor }}{% if p.publishingDate %} ({{ p.publishingDate }}){% endif %}{% endif %}

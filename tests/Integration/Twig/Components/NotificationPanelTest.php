@@ -115,6 +115,24 @@ final class NotificationPanelTest extends WebTestCase
         self::assertSame(3, $this->repository()->count([]), 'nothing is deleted by hand');
     }
 
+    /**
+     * The rubric feed and the detail page name the last editor; a row of edits
+     * that named the first one pointed at the wrong person.
+     */
+    public function testTheHeadlineNamesTheNewestEditor(): void
+    {
+        $account = $this->account;
+        $this->persist($account, sourceItemId: 500, title: 'Edited entry', action: EntryAction::Edited, createdAt: new \DateTimeImmutable('2026-06-01 10:00:00'), actorName: 'First Editor');
+        $this->persist($account, sourceItemId: 500, title: 'Edited entry', action: EntryAction::Edited, createdAt: new \DateTimeImmutable('2026-06-02 10:00:00'), actorName: 'Last Editor');
+
+        $crawler = $this->createLiveComponent('NotificationPanel', ['account' => $account], $this->client)->render()->crawler();
+
+        $byline = $crawler->filter('h4.uk-comment-title + .uk-comment-meta')->text();
+        self::assertStringContainsString('Last Editor', $byline);
+        self::assertStringNotContainsString('First Editor', $byline);
+        self::assertSame('Last Editor', $crawler->filter('img.cs-comment-thumbnail')->attr('title'));
+    }
+
     public function testMarkAllReadClearsTheUnreadState(): void
     {
         $account = $this->account;
@@ -245,6 +263,7 @@ final class NotificationPanelTest extends WebTestCase
         EntryAction $action = EntryAction::Created,
         ?\DateTimeImmutable $createdAt = null,
         NotificationType $type = NotificationType::Entry,
+        string $actorName = 'Actor',
     ): Notification {
         $notification = new Notification(
             $account,
@@ -255,7 +274,7 @@ final class NotificationPanelTest extends WebTestCase
             $createdAt ?? new \DateTimeImmutable(),
             $sourceItemId,
             'material',
-            'Actor',
+            $actorName,
             // Only an entry carries an action; the entity refuses anything else.
             $type === NotificationType::Entry ? $action : null,
         );
