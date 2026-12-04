@@ -21,6 +21,7 @@ use App\Enum\EntryAction;
 use App\Enum\NotificationType;
 use App\Notification\NotificationPayload;
 use App\Repository\NotificationRepository;
+use App\Repository\ReaderRepository;
 use App\Twig\Components\NotificationPanel;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -28,7 +29,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Tests\Factory\AccountFactory;
 use Tests\Factory\AuthSourceLocalFactory;
+use Tests\Factory\MaterialFactory;
 use Tests\Factory\PortalFactory;
+use Tests\Factory\RoomFactory;
+use Tests\Factory\RoomUserFactory;
 
 /**
  * Pins the {@see \App\Twig\Components\NotificationBell} live component: it shows
@@ -198,6 +202,26 @@ final class NotificationBellTest extends WebTestCase
         $component->call('markAllRead');
 
         self::assertSame(1, $this->repository()->count(['readAt' => null]), 'the task stays unread, the decision is read');
+    }
+
+    /**
+     * The bell's mark-all covers the entry activity too, so the rubric lists
+     * have to follow, as they do for the activity panel.
+     */
+    public function testMarkAllReadAlsoMarksTheEntriesReadForTheRubricLists(): void
+    {
+        $portal = $this->account->getPortal();
+        $room = RoomFactory::createOne(['contextId' => $portal->getId(), 'portal' => $portal]);
+        $member = RoomUserFactory::createOne(['account' => $this->account, 'room' => $room]);
+        $material = MaterialFactory::createOne(['room' => $room, 'creator' => $member]);
+        $materialId = $material->getItemId();
+        $memberId = $member->getItemId();
+        $this->persist($this->account, NotificationType::Entry, 'Material', sourceItemId: $materialId, contextId: $room->getItemId());
+
+        $component = $this->createLiveComponent('NotificationBell', ['account' => $this->account], $this->client);
+        $component->call('markAllRead');
+
+        self::assertNotNull(self::getContainer()->get(ReaderRepository::class)->findOneByItemIdAndUserId($materialId, $memberId));
     }
 
     public function testOpeningAMessageMarksItReadAndFollowsItsLink(): void

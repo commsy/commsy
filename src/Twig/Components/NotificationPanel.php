@@ -18,6 +18,7 @@ use App\Entity\Notification;
 use App\Enum\NotificationType;
 use App\Notification\NotificationGroup;
 use App\Notification\NotificationLinkResolver;
+use App\Notification\NotificationSourceItemReader;
 use App\Repository\NotificationRepository;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -65,6 +66,7 @@ final class NotificationPanel
     public function __construct(
         private readonly NotificationRepository $notificationRepository,
         private readonly NotificationLinkResolver $linkResolver,
+        private readonly NotificationSourceItemReader $sourceItemReader,
     ) {
     }
 
@@ -77,6 +79,9 @@ final class NotificationPanel
     public function markAllRead(): void
     {
         if ($this->account !== null) {
+            // The entries behind the list first, so the rubric lists agree.
+            $this->sourceItemReader->markSourceItemsRead($this->account, $this->contextId);
+
             // Content activity only: an open task belongs to the bell and must
             // keep counting there, however this panel's list is cleared.
             $this->notificationRepository->markAllReadForAccount(

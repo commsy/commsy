@@ -17,6 +17,7 @@ use App\Entity\Account;
 use App\Entity\Notification;
 use App\Enum\NotificationType;
 use App\Notification\NotificationLinkResolver;
+use App\Notification\NotificationSourceItemReader;
 use App\Notification\RoomActivitySummary;
 use App\Repository\NotificationRepository;
 use App\Room\RoomMembershipDecider;
@@ -79,6 +80,7 @@ final class NotificationBell
         private readonly RoomMembershipDecider $membershipDecider,
         private readonly NotificationLinkResolver $linkResolver,
         private readonly UrlGeneratorInterface $urlGenerator,
+        private readonly NotificationSourceItemReader $sourceItemReader,
     ) {
     }
 
@@ -148,6 +150,8 @@ final class NotificationBell
             static fn (NotificationType $type): bool => !$type->awaitsDecision(),
         ));
 
+        // The entries behind the activity first, so the rubric lists agree.
+        $this->sourceItemReader->markSourceItemsRead($this->account);
         $this->notificationRepository->markAllReadForAccount($this->account, now(), null, $readable);
         $this->forgetCounts();
     }

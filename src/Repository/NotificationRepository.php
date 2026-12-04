@@ -149,6 +149,24 @@ class NotificationRepository extends ServiceEntityRepository
     }
 
     /**
+     * The distinct items behind an account's unread notifications.
+     *
+     * @param NotificationType[] $types empty means every type
+     *
+     * @return int[]
+     */
+    public function findUnreadSourceItemIds(Account $account, ?int $contextId = null, array $types = []): array
+    {
+        $ids = $this->accountQuery($account, true, $contextId, $types)
+            ->select('DISTINCT n.sourceItemId')
+            ->andWhere('n.sourceItemId IS NOT NULL')
+            ->getQuery()
+            ->getSingleColumnResult();
+
+        return array_map(intval(...), $ids);
+    }
+
+    /**
      * Mark every unread notification an account holds for one source item read.
      * Backs "opening the entry's detail page marks it read", regardless of how
      * the page was reached. Covers all events for the item (create and edits).

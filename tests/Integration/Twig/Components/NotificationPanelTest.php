@@ -20,14 +20,20 @@ use App\Entity\Notification;
 use App\Enum\EntryAction;
 use App\Enum\NotificationType;
 use App\Repository\NotificationRepository;
+use App\Repository\ReaderRepository;
 use App\Twig\Components\NotificationPanel;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Tests\Factory\AccountFactory;
+use Tests\Factory\AnnotationFactory;
 use Tests\Factory\AuthSourceLocalFactory;
+use Tests\Factory\MaterialFactory;
 use Tests\Factory\PortalFactory;
+use Tests\Factory\RoomFactory;
+use Tests\Factory\RoomUserFactory;
+use Tests\Factory\SectionFactory;
 
 /**
  * Pins the {@see \App\Twig\Components\NotificationPanel} live component: it groups
@@ -122,6 +128,40 @@ final class NotificationPanelTest extends WebTestCase
         self::assertSame(0, $this->repository()->count(['readAt' => null]));
     }
 
+    /**
+     * The rubric lists flag entries from the reader table, not from the
+     * notifications; marking the list read has to reach both, as opening the
+     * entry does.
+     */
+    public function testMarkAllReadAlsoMarksTheEntriesReadForTheRubricLists(): void
+    {
+        [$roomId, $memberId, $entryIds] = $this->materialWithSectionAndAnnotation();
+        $this->persist($this->account, sourceItemId: $entryIds[0], title: 'Material', contextId: $roomId);
+
+        $component = $this->createLiveComponent('NotificationPanel', ['account' => $this->account, 'contextId' => $roomId], $this->client);
+        $component->call('markAllRead');
+
+        foreach ($entryIds as $entryId) {
+            self::assertNotNull(
+                $this->readers()->findOneByItemIdAndUserId($entryId, $memberId),
+                "item {$entryId} is still flagged unread in the rubric list",
+            );
+        }
+    }
+
+    public function testMarkAllReadInOneRoomLeavesTheEntriesOfAnotherRoomUnread(): void
+    {
+        [$roomId, , [$materialId]] = $this->materialWithSectionAndAnnotation();
+        [$otherRoomId, $otherMemberId, [$otherMaterialId]] = $this->materialWithSectionAndAnnotation();
+        $this->persist($this->account, sourceItemId: $materialId, title: 'Here', contextId: $roomId);
+        $this->persist($this->account, sourceItemId: $otherMaterialId, title: 'There', contextId: $otherRoomId);
+
+        $component = $this->createLiveComponent('NotificationPanel', ['account' => $this->account, 'contextId' => $roomId], $this->client);
+        $component->call('markAllRead');
+
+        self::assertNull($this->readers()->findOneByItemIdAndUserId($otherMaterialId, $otherMemberId));
+    }
+
     public function testMarkAllReadTellsTheBellToCountAgain(): void
     {
         $this->persist($this->account, sourceItemId: 1, title: 'One');
@@ -162,6 +202,34 @@ final class NotificationPanelTest extends WebTestCase
         $html = (string) $component->render();
         self::assertStringContainsString('In room ten', $html);
         self::assertStringNotContainsString('In room twenty', $html);
+    }
+
+    /**
+     * A room the account belongs to, holding a material with a section and an annotation.
+     *
+     * @return array{int, int, list<int>} room id, the account's membership id, and the material, section and annotation ids
+     */
+    private function materialWithSectionAndAnnotation(): array
+    {
+        $portal = $this->account->getPortal();
+        $room = RoomFactory::createOne(['contextId' => $portal->getId(), 'portal' => $portal]);
+        $member = RoomUserFactory::createOne(['account' => $this->account, 'room' => $room]);
+        $owner = ['room' => $room, 'creator' => $member];
+
+        $material = MaterialFactory::createOne($owner);
+        $section = SectionFactory::createOne($owner + ['material' => $material]);
+        $annotation = AnnotationFactory::createOne($owner + ['linkedItemId' => $material->getItemId()]);
+
+        return [
+            $room->getItemId(),
+            $member->getItemId(),
+            [$material->getItemId(), $section->getItemId(), $annotation->getItemId()],
+        ];
+    }
+
+    private function readers(): ReaderRepository
+    {
+        return self::getContainer()->get(ReaderRepository::class);
     }
 
     private function repository(): NotificationRepository
