@@ -530,11 +530,11 @@
             </trans-unit>
             <trans-unit id="profile.privacy.cascading_items_deletion_strategy.label">
                 <source>profile.privacy.cascading_items_deletion_strategy.label</source>
-                <target>Einträge bei Accountlöschung ebenfalls löschen</target>
+                <target>Einträge bei Accountlöschung oder Raumaustritt ebenfalls löschen</target>
             </trans-unit>
             <trans-unit id="profile.privacy.cascading_items_deletion_strategy.help">
                 <source>profile.privacy.cascading_items_deletion_strategy.help</source>
-                <target>Sollen bei Löschung eines Accounts auch alle Einträge des Nutzers gelöscht werden?</target>
+                <target>Sollen bei Löschung eines Accounts oder beim Austritt aus einem Raum (auch durch die Moderation) alle Einträge des Nutzers gelöscht werden? Themen, Gruppen und Schlagworte bleiben erhalten.</target>
             </trans-unit>
         </body>
     </file>

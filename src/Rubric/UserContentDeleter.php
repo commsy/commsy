@@ -114,15 +114,19 @@ class UserContentDeleter
             return DeletionStrategy::KEEP_ITEMS;
         }
 
+        // A person who never made a choice follows the portal, not the
+        // setting's built-in default.
         if ($portal->isAllowUserDefinedDeletionStrategy()) {
-            $setting = $this->accountSettingsManager->getSetting(
+            $setting = $this->accountSettingsManager->findSetting(
                 $account,
                 AccountSetting::USER_DELETION_CASCADING_ITEMS
             );
 
-            return ($setting['enabled'] ?? false)
-                ? DeletionStrategy::CASCADE_ITEMS
-                : DeletionStrategy::KEEP_ITEMS;
+            if (isset($setting['enabled'])) {
+                return $setting['enabled']
+                    ? DeletionStrategy::CASCADE_ITEMS
+                    : DeletionStrategy::KEEP_ITEMS;
+            }
         }
 
         return $portal->isCascadingUserDeletionStrategy()

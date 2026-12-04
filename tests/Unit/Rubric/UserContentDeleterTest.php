@@ -11,11 +11,12 @@ use App\Rubric\DeletionStrategy;
 use App\Rubric\UserContentDeleter;
 use App\User\UserDeletionHelper;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 class UserContentDeleterTest extends TestCase
 {
-    private AccountSettingsManager $settingsManager;
+    private AccountSettingsManager&MockObject $settingsManager;
     private UserContentDeleter $deleter;
 
     protected function setUp(): void
@@ -91,7 +92,7 @@ class UserContentDeleterTest extends TestCase
         $account = $this->createMock(Account::class);
         $account->method('getPortal')->willReturn($portal);
 
-        $this->settingsManager->method('getSetting')
+        $this->settingsManager->method('findSetting')
             ->with($account, AccountSetting::USER_DELETION_CASCADING_ITEMS)
             ->willReturn(['enabled' => true]);
 
@@ -110,12 +111,50 @@ class UserContentDeleterTest extends TestCase
         $account = $this->createMock(Account::class);
         $account->method('getPortal')->willReturn($portal);
 
-        $this->settingsManager->method('getSetting')
+        $this->settingsManager->method('findSetting')
             ->with($account, AccountSetting::USER_DELETION_CASCADING_ITEMS)
             ->willReturn(['enabled' => false]);
 
         $this->assertSame(
             DeletionStrategy::KEEP_ITEMS,
+            $this->deleter->resolveStrategy($account)
+        );
+    }
+
+    /**
+     * The common case: the portal allows a personal choice, but the person
+     * never made one. The setting's built-in default must not decide.
+     */
+    public function testResolveStrategyUsesPortalDefaultKeepWhenNoChoiceWasMade(): void
+    {
+        $portal = new Portal();
+        $portal->setAllowUserDefinedDeletionStrategy(true);
+        $portal->setCascadingUserDeletionStrategy(false);
+
+        $account = $this->createMock(Account::class);
+        $account->method('getPortal')->willReturn($portal);
+
+        $this->settingsManager->method('findSetting')->willReturn(null);
+
+        $this->assertSame(
+            DeletionStrategy::KEEP_ITEMS,
+            $this->deleter->resolveStrategy($account)
+        );
+    }
+
+    public function testResolveStrategyUsesPortalDefaultCascadeWhenNoChoiceWasMade(): void
+    {
+        $portal = new Portal();
+        $portal->setAllowUserDefinedDeletionStrategy(true);
+        $portal->setCascadingUserDeletionStrategy(true);
+
+        $account = $this->createMock(Account::class);
+        $account->method('getPortal')->willReturn($portal);
+
+        $this->settingsManager->method('findSetting')->willReturn(null);
+
+        $this->assertSame(
+            DeletionStrategy::CASCADE_ITEMS,
             $this->deleter->resolveStrategy($account)
         );
     }

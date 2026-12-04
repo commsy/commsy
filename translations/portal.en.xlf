@@ -956,7 +956,7 @@
             </trans-unit>
             <trans-unit id="portal.settings.privacy.cascading_user_deletion_strategy.help">
                 <source>portal.settings.privacy.cascading_user_deletion_strategy.help</source>
-                <target>If an account is deleted, also delete all entries?</target>
+                <target>If an account is deleted or a room is left, also delete all entries of the user? Also applies to users who have not made a choice of their own.</target>
             </trans-unit>
             <trans-unit id="portal.settings.privacy.allow_user_defined_deletion_strategy.label">
                 <source>portal.settings.privacy.allow_user_defined_deletion_strategy.label</source>

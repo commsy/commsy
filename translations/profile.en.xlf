@@ -530,11 +530,11 @@
             </trans-unit>
             <trans-unit id="profile.privacy.cascading_items_deletion_strategy.label">
                 <source>profile.privacy.cascading_items_deletion_strategy.label</source>
-                <target>Also delete all user entries when the account is deleted</target>
+                <target>Also delete all user entries when the account is deleted or a room is left</target>
             </trans-unit>
             <trans-unit id="profile.privacy.cascading_items_deletion_strategy.help">
                 <source>profile.privacy.cascading_items_deletion_strategy.help</source>
-                <target>If an account is deleted, also delete all entries?</target>
+                <target>If an account is deleted or a room is left (also by the moderation), delete all entries of the user? Topics, groups and hashtags are kept.</target>
             </trans-unit>
          </body>
     </file>

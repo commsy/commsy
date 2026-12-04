@@ -21,12 +21,20 @@ class AccountSettingsManager
 {
     public function getSetting(Account $account, AccountSettingEnum $setting): array
     {
-        $accountSettings = $account->getSettings();
+        return $this->findSetting($account, $setting) ?? $setting->default();
+    }
 
-        $lookup = $accountSettings->filter(fn (AccountSetting $accountSetting) =>
+    /**
+     * The value the account has stored, or null if it never made a choice.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findSetting(Account $account, AccountSettingEnum $setting): ?array
+    {
+        $lookup = $account->getSettings()->filter(fn (AccountSetting $accountSetting) =>
             $accountSetting->getName() === $setting->value);
 
-        return !$lookup->isEmpty() ? $lookup->first()->getValue() : $setting->default();
+        return !$lookup->isEmpty() ? $lookup->first()->getValue() : null;
     }
 
     public function storeSetting(Account $account, AccountSettingEnum $setting, array $value): void

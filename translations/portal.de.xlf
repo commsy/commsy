@@ -888,7 +888,7 @@
             </trans-unit>
             <trans-unit id="portal.settings.privacy.cascading_user_deletion_strategy.help">
                 <source>portal.settings.privacy.cascading_user_deletion_strategy.help</source>
-                <target>Sollen bei Löschung eines Accounts auch alle Einträge des Nutzers gelöscht werden?</target>
+                <target>Sollen bei Löschung eines Accounts oder beim Austritt aus einem Raum auch alle Einträge des Nutzers gelöscht werden? Gilt auch für Nutzer, die keine eigene Wahl getroffen haben.</target>
             </trans-unit>
             <trans-unit id="portal.settings.privacy.allow_user_defined_deletion_strategy.label">
                 <source>portal.settings.privacy.allow_user_defined_deletion_strategy.label</source>

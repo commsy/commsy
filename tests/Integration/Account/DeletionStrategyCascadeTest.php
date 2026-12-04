@@ -113,6 +113,32 @@ final class DeletionStrategyCascadeTest extends KernelTestCase
     }
 
     /**
+     * The common case: the portal allows a personal choice, but the person
+     * never made one. The portal's default decides, not the setting's own.
+     */
+    #[WithStory(RoomWithMemberStory::class)]
+    public function testLeavingTheRoomWithoutAChoiceKeepsEntriesWhenThePortalKeeps(): void
+    {
+        $this->setPortalDefaultOnly(cascade: false);
+        $announcement = $this->createAnnouncement();
+
+        $this->leaveRoom();
+
+        $this->assertEntryAlive($announcement);
+    }
+
+    #[WithStory(RoomWithMemberStory::class)]
+    public function testLeavingTheRoomWithoutAChoiceDeletesEntriesWhenThePortalDeletes(): void
+    {
+        $this->setPortalDefaultOnly(cascade: true);
+        $announcement = $this->createAnnouncement();
+
+        $this->leaveRoom();
+
+        $this->assertEntryDeleted($announcement);
+    }
+
+    /**
      * A merge hands the authored rows to the surviving identity before the
      * membership goes away, so the cascade must stay out of it.
      */
@@ -307,6 +333,27 @@ final class DeletionStrategyCascadeTest extends KernelTestCase
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $em->persist($this->account);
         $em->flush();
+    }
+
+    /**
+     * A personal choice is allowed but not made, so only the portal's
+     * default is there to decide.
+     */
+    private function setPortalDefaultOnly(bool $cascade): void
+    {
+        $this->account->getPortal()
+            ->setAllowUserDefinedDeletionStrategy(true)
+            ->setCascadingUserDeletionStrategy($cascade);
+
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+    }
+
+    private function leaveRoom(): void
+    {
+        $legacyRoom = self::getContainer()->get(RoomService::class)
+            ->getRoomItem($this->room->getItemId());
+        self::getContainer()->get(MembershipManager::class)
+            ->leaveWorkspace($legacyRoom, $this->account);
     }
 
     private function createAnnouncement(?Room $room = null, ?User $creator = null): Announcement

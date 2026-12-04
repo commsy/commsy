@@ -228,6 +228,29 @@ class AccountControllerTest extends AbstractApplicationTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    /**
+     * Without a choice of the person's own, the page shows what a deletion
+     * would do: the portal's default.
+     */
+    #[\PHPUnit\Framework\Attributes\TestWith([false])]
+    #[\PHPUnit\Framework\Attributes\TestWith([true])]
+    public function testPrivacyPageShowsThePortalDefaultWithoutAChoice(bool $portalDeletes): void
+    {
+        $account = AccountStory::get('account');
+        static::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement(
+            'UPDATE portal SET allow_user_defined_deletion_strategy = 1, cascading_user_deletion_strategy = ? WHERE id = ?',
+            [(int) $portalDeletes, $account->getContextId()]
+        );
+        $this->loginAsUser($account->getContextId(), $account->getUsername(), $account->getPlainPassword());
+
+        $crawler = $this->client->request('GET', "/portal/{$account->getContextId()}/account/privacy");
+        $this->assertResponseIsSuccessful();
+
+        $checkbox = $crawler->filter('input[name="privacy[userDeletionCascadingItems]"]');
+        $this->assertCount(1, $checkbox);
+        $this->assertSame($portalDeletes, null !== $checkbox->attr('checked'));
+    }
+
     public function testNotificationsPageRequiresPortalModerator(): void
     {
         // The notifications endpoint requires PORTAL_MODERATOR; AccountStory

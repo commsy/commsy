@@ -17,6 +17,8 @@ use App\Account\AccountSetting;
 use App\Account\AccountSettingsManager;
 use App\Entity\Account;
 use App\Entity\Portal;
+use App\Rubric\DeletionStrategy;
+use App\Rubric\UserContentDeleter;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\DataMapperInterface;
 use Symfony\Component\Form\Exception\UnexpectedTypeException;
@@ -32,7 +34,8 @@ use Traversable;
 class PrivacyType extends AbstractType implements DataMapperInterface
 {
     public function __construct(
-        private AccountSettingsManager $settingsManager
+        private AccountSettingsManager $settingsManager,
+        private UserContentDeleter $userContentDeleter
     ) {}
 
     /**
@@ -99,11 +102,10 @@ class PrivacyType extends AbstractType implements DataMapperInterface
         /** @var FormInterface[] $forms */
         $forms = iterator_to_array($forms);
 
-        $userDeletionCascadingItems = $this->settingsManager
-            ->getSetting($viewData, AccountSetting::USER_DELETION_CASCADING_ITEMS);
-
+        // Shows what a deletion would do, which without a choice of the
+        // person's own is the portal's default.
         $forms[AccountSetting::USER_DELETION_CASCADING_ITEMS->value]
-            ?->setData($userDeletionCascadingItems['enabled']);
+            ?->setData(DeletionStrategy::CASCADE_ITEMS === $this->userContentDeleter->resolveStrategy($viewData));
     }
 
     public function mapFormsToData(Traversable $forms, mixed &$viewData): void
@@ -115,10 +117,15 @@ class PrivacyType extends AbstractType implements DataMapperInterface
         /** @var FormInterface[] $forms */
         $forms = iterator_to_array($forms);
 
+        $field = $forms[AccountSetting::USER_DELETION_CASCADING_ITEMS->value] ?? null;
+        if (null === $field) {
+            return;
+        }
+
         $this->settingsManager->storeSetting(
             $viewData,
             AccountSetting::USER_DELETION_CASCADING_ITEMS,
-            ['enabled' => $forms[AccountSetting::USER_DELETION_CASCADING_ITEMS->value]?->getData() ?? true]
+            ['enabled' => (bool) $field->getData()]
         );
     }
 }
