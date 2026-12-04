@@ -1762,6 +1762,14 @@
                 <source>portal.audit.event.account_take_over_grant_changed</source>
                 <target>Übernahmerecht geändert</target>
             </trans-unit>
+            <trans-unit id="portal_audit_event_account_deleted">
+                <source>portal.audit.event.account_deleted</source>
+                <target>Kennung gelöscht</target>
+            </trans-unit>
+            <trans-unit id="portal_audit_status_reading_user">
+                <source>Reading-user</source>
+                <target>Lesende/r BenutzerIn</target>
+            </trans-unit>
             <trans-unit id="portal_audit_grant_withdrawn">
                 <source>portal.audit.grant.withdrawn</source>
                 <target>Übernahmerecht entzogen</target>

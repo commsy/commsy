@@ -28,6 +28,7 @@ enum AuditEvent: string
     case AccountStatusChanged = 'account.status_changed';
     case AccountPasswordReset = 'account.password_reset';
     case AccountTakeOverGrantChanged = 'account.take_over_grant_changed';
+    case AccountDeleted = 'account.deleted';
 
     /**
      * Translation key of the human-readable name, domain `portal`.
@@ -39,6 +40,7 @@ enum AuditEvent: string
             self::AccountStatusChanged => 'portal.audit.event.account_status_changed',
             self::AccountPasswordReset => 'portal.audit.event.account_password_reset',
             self::AccountTakeOverGrantChanged => 'portal.audit.event.account_take_over_grant_changed',
+            self::AccountDeleted => 'portal.audit.event.account_deleted',
         };
     }
 }

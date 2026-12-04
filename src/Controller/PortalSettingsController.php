@@ -1230,6 +1230,7 @@ class PortalSettingsController extends AbstractController
         UserService $userService,
         AccountManager $accountManager,
         AccountDeleter $accountDeleter,
+        AuditLogger $auditLogger,
         Request $request
     ): Response {
         $IdsMailRecipients = [];
@@ -1250,6 +1251,7 @@ class PortalSettingsController extends AbstractController
                 $user = $userService->getUser($userId);
                 $account = $accountManager->getAccount($user, $portal->getId());
                 if ($account) {
+                    $auditLogger->recordAccountEvent(AuditEvent::AccountDeleted, $portal, $account);
                     $accountDeleter->dispatch($account);
                 }
 
@@ -1289,7 +1291,8 @@ class PortalSettingsController extends AbstractController
         UserService $userService,
         Request $request,
         AccountManager $accountManager,
-        AccountDeleter $accountDeleter
+        AccountDeleter $accountDeleter,
+        AuditLogger $auditLogger
     ): Response {
         // A list route cannot express its subjects as an IsGranted attribute,
         // so every id is checked here before anything reads it. Split on the
@@ -1327,6 +1330,7 @@ class PortalSettingsController extends AbstractController
                             $user = $userService->getUser($userId);
                             $account = $accountManager->getAccount($user, $portal->getId());
                             if ($account) {
+                                $auditLogger->recordAccountEvent(AuditEvent::AccountDeleted, $portal, $account);
                                 $accountDeleter->dispatch($account);
                             }
                             $IdsMailRecipients[] = $userId;
@@ -1336,12 +1340,14 @@ class PortalSettingsController extends AbstractController
                     case 'user-block':
                         foreach (explode(',', (string) $userIds) as $userId) {
                             $user = $userService->getUser($userId);
+                            $previousStatus = self::auditStatusName((int) $user->getStatus());
                             $user->reject();
 
                             $account = $accountManager->getAccount($user, $portal->getId());
                             $accountManager->lock($account);
 
                             $user->save();
+                            $this->recordStatusChange($auditLogger, $portal, $account, $previousStatus, 'close');
                             $IdsMailRecipients[] = $userId;
                         }
 
@@ -1350,12 +1356,14 @@ class PortalSettingsController extends AbstractController
                     case 'user-confirm':
                         foreach (explode(',', (string) $userIds) as $userId) {
                             $user = $userService->getUser($userId);
+                            $previousStatus = self::auditStatusName((int) $user->getStatus());
                             $user->makeUser();
 
                             $account = $accountManager->getAccount($user, $portal->getId());
                             $accountManager->unlock($account);
 
                             $user->save();
+                            $this->recordStatusChange($auditLogger, $portal, $account, $previousStatus, 'user');
                             $IdsMailRecipients[] = $userId;
                         }
 
@@ -1364,12 +1372,14 @@ class PortalSettingsController extends AbstractController
                     case 'user-status-reading-user':
                         foreach (explode(',', (string) $userIds) as $userId) {
                             $user = $userService->getUser($userId);
+                            $previousStatus = self::auditStatusName((int) $user->getStatus());
                             $user->setStatus(4);
 
                             $account = $accountManager->getAccount($user, $portal->getId());
                             $accountManager->unlock($account);
 
                             $user->save();
+                            $this->recordStatusChange($auditLogger, $portal, $account, $previousStatus, 'reading-user');
                             $IdsMailRecipients[] = $userId;
                         }
 
@@ -1378,6 +1388,7 @@ class PortalSettingsController extends AbstractController
                     case 'user-status-user':
                         foreach (explode(',', (string) $userIds) as $userId) {
                             $user = $userService->getUser($userId);
+                            $previousStatus = self::auditStatusName((int) $user->getStatus());
                             $user->makeUser();
                             $user->setStatus(2);
 
@@ -1385,6 +1396,7 @@ class PortalSettingsController extends AbstractController
                             $accountManager->unlock($account);
 
                             $user->save();
+                            $this->recordStatusChange($auditLogger, $portal, $account, $previousStatus, 'user');
                             $IdsMailRecipients[] = $userId;
                         }
 
@@ -1393,6 +1405,7 @@ class PortalSettingsController extends AbstractController
                     case 'user-status-moderator':
                         foreach (explode(',', (string) $userIds) as $userId) {
                             $user = $userService->getUser($userId);
+                            $previousStatus = self::auditStatusName((int) $user->getStatus());
                             $user->makeModerator();
                             $user->setStatus(3);
 
@@ -1400,6 +1413,7 @@ class PortalSettingsController extends AbstractController
                             $accountManager->unlock($account);
 
                             $user->save();
+                            $this->recordStatusChange($auditLogger, $portal, $account, $previousStatus, 'moderator');
                             $IdsMailRecipients[] = $userId;
                         }
 
@@ -1967,18 +1981,9 @@ class PortalSettingsController extends AbstractController
 
             $user->save();
 
-            // Only a real change is worth recording; the form is also submitted
-            // to set the contact flag alone. $currentStatus was read before the
-            // form ran, so it still holds what the account was.
-            $previousStatus = strtolower($currentStatus);
-            if ($account instanceof Account && $newStatus !== $previousStatus) {
-                $auditLogger->recordAccountEvent(
-                    AuditEvent::AccountStatusChanged,
-                    $portal,
-                    $account,
-                    ['from' => $previousStatus, 'to' => $newStatus]
-                );
-            }
+            // $userStatus was read before the form ran, so it still holds what
+            // the account was.
+            $this->recordStatusChange($auditLogger, $portal, $account, self::auditStatusName((int) $userStatus), $newStatus);
 
             // Withdrawing or time-limiting the right to take an account over is
             // itself an act over who may impersonate whom, so it belongs in the
@@ -2331,5 +2336,43 @@ class PortalSettingsController extends AbstractController
                     'portalId' => $portal->getId(),
                 ]);
         }
+    }
+
+    /**
+     * Records a change of an account's status, whichever form performed it.
+     *
+     * Only a real change is worth recording: the forms are also submitted to
+     * set the contact flag alone, or for accounts that already have the status.
+     */
+    private function recordStatusChange(
+        AuditLogger $auditLogger,
+        Portal $portal,
+        ?Account $account,
+        string $previousStatus,
+        string $newStatus
+    ): void {
+        if ($account instanceof Account && $newStatus !== $previousStatus) {
+            $auditLogger->recordAccountEvent(
+                AuditEvent::AccountStatusChanged,
+                $portal,
+                $account,
+                ['from' => $previousStatus, 'to' => $newStatus]
+            );
+        }
+    }
+
+    /**
+     * Name of a portal user status as the audit log stores it. The detail form
+     * offers the same words for the statuses it can set.
+     */
+    private static function auditStatusName(int $status): string
+    {
+        return match ($status) {
+            0 => 'close',
+            1 => 'applying',
+            3 => 'moderator',
+            4 => 'reading-user',
+            default => 'user',
+        };
     }
 }

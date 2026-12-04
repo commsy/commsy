@@ -137,6 +137,102 @@ final class AccountAdminAuditTest extends AbstractApplicationTestCase
     }
 
     /**
+     * The account list changes the status of selected accounts on a path of
+     * its own, which has to record the same as the detail page.
+     */
+    public function testLockingFromTheAccountListIsRecorded(): void
+    {
+        ['portal' => $portal, 'moderator' => $moderator, 'target' => $target] = $this->createScenario();
+
+        $this->performListAction($moderator, [$target], 'user-block');
+
+        $entry = $this->singleEntry();
+
+        self::assertSame(AuditEvent::AccountStatusChanged, $entry->getEvent());
+        self::assertSame($portal->getId(), $entry->getPortal()->getId());
+        self::assertSame($target->getId(), $entry->getSubjectId());
+        self::assertSame($moderator->getUsername(), $entry->getActorUsername());
+        self::assertSame(['from' => 'user', 'to' => 'close'], $entry->getDetails());
+    }
+
+    public function testEveryAccountSelectedInTheListIsRecorded(): void
+    {
+        ['portal' => $portal, 'moderator' => $moderator, 'target' => $target] = $this->createScenario();
+        $second = AccountFactory::createOne([
+            'portal' => $portal,
+            'authSource' => $target->getAuthSource(),
+            'username' => 'second.member',
+            'activityState' => Account::ACTIVITY_ACTIVE,
+            'locked' => false,
+        ]);
+
+        $this->performListAction($moderator, [$target, $second], 'user-status-moderator');
+
+        $entries = $this->entries();
+        self::assertSame(
+            [$target->getId(), $second->getId()],
+            array_map(fn (AuditLogEntry $entry): int => $entry->getSubjectId(), $entries)
+        );
+        foreach ($entries as $entry) {
+            self::assertSame(['from' => 'user', 'to' => 'moderator'], $entry->getDetails());
+        }
+    }
+
+    public function testUnlockingAndLoweringFromTheAccountListIsRecordedWithThePreviousStatus(): void
+    {
+        ['moderator' => $moderator, 'target' => $target] = $this->createScenario();
+        $this->setPortalStatus($target, 4);
+
+        $this->performListAction($moderator, [$target], 'user-status-user');
+
+        self::assertSame(['from' => 'reading-user', 'to' => 'user'], $this->singleEntry()->getDetails());
+    }
+
+    public function testAListActionWithoutAStatusChangeRecordsNothing(): void
+    {
+        ['moderator' => $moderator, 'target' => $target] = $this->createScenario();
+
+        $this->performListAction($moderator, [$target], 'user-confirm');
+
+        self::assertSame([], $this->entries(), 'the account already was a user');
+    }
+
+    public function testDeletingAnAccountFromItsDetailPageIsRecorded(): void
+    {
+        ['portal' => $portal, 'moderator' => $moderator, 'target' => $target] = $this->createScenario();
+        $portalId = $portal->getId();
+        $targetId = $target->getId();
+
+        $this->loginAsUser($portalId, $moderator->getUsername(), $moderator->getPlainPassword());
+        $crawler = $this->client->request(
+            'GET',
+            sprintf('/portal/%d/settings/accountindex/%d/deleteUser', $portalId, $this->portalUserItemId($target))
+        );
+        $this->assertResponseIsSuccessful();
+        $this->client->submit($crawler->selectButton('account_index_delete_user[execute]')->form());
+
+        $entry = $this->singleEntry();
+
+        self::assertSame(AuditEvent::AccountDeleted, $entry->getEvent());
+        self::assertSame($targetId, $entry->getSubjectId());
+        self::assertSame('plain.member', $entry->getSubjectLabel());
+        self::assertSame($moderator->getUsername(), $entry->getActorUsername());
+    }
+
+    public function testDeletingFromTheAccountListIsRecorded(): void
+    {
+        ['moderator' => $moderator, 'target' => $target] = $this->createScenario();
+        $targetId = $target->getId();
+
+        $this->performListAction($moderator, [$target], 'user-delete');
+
+        $entry = $this->singleEntry();
+
+        self::assertSame(AuditEvent::AccountDeleted, $entry->getEvent());
+        self::assertSame($targetId, $entry->getSubjectId());
+    }
+
+    /**
      * @return array{portal: mixed, moderator: mixed, target: mixed}
      */
     private function createScenario(): array
@@ -224,14 +320,40 @@ final class AccountAdminAuditTest extends AbstractApplicationTestCase
             );
     }
 
-    private function promoteToPortalModerator(Account $account): void
+    /**
+     * Runs one of the account list's actions on the selected accounts.
+     *
+     * @param Account[] $targets
+     */
+    private function performListAction(Account $moderator, array $targets, string $action): void
+    {
+        $portalId = $moderator->getPortal()->getId();
+        $userIds = implode(', ', array_map(fn (Account $target): int => $this->portalUserItemId($target), $targets));
+
+        $this->loginAsUser($portalId, $moderator->getUsername(), $moderator->getPlainPassword());
+        $crawler = $this->client->request(
+            'GET',
+            sprintf('/portal/%d/settings/accountindex/%s/performUserAction/%s', $portalId, $userIds, $action)
+        );
+        $this->assertResponseIsSuccessful();
+
+        $this->client->submit($crawler->selectButton('account_index_perform_user_action[execute]')->form());
+        $this->assertResponseRedirects();
+    }
+
+    private function setPortalStatus(Account $account, int $status): void
     {
         static::getContainer()->get(EntityManagerInterface::class)
             ->getConnection()
             ->executeStatement(
-                'UPDATE user SET status = 3 WHERE account_id = ? AND context_id = ?',
-                [$account->getId(), $account->getPortal()?->getId()]
+                'UPDATE user SET status = ? WHERE account_id = ? AND context_id = ?',
+                [$status, $account->getId(), $account->getPortal()?->getId()]
             );
+    }
+
+    private function promoteToPortalModerator(Account $account): void
+    {
+        $this->setPortalStatus($account, 3);
     }
 
     /**

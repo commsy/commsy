@@ -1761,6 +1761,14 @@
                 <source>portal.audit.event.account_take_over_grant_changed</source>
                 <target>Take-over permission changed</target>
             </trans-unit>
+            <trans-unit id="portal_audit_event_account_deleted">
+                <source>portal.audit.event.account_deleted</source>
+                <target>Account deleted</target>
+            </trans-unit>
+            <trans-unit id="portal_audit_status_reading_user">
+                <source>Reading-user</source>
+                <target>Reading user</target>
+            </trans-unit>
             <trans-unit id="portal_audit_grant_withdrawn">
                 <source>portal.audit.grant.withdrawn</source>
                 <target>Take-over permission withdrawn</target>
