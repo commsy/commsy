@@ -148,7 +148,7 @@ class MaterialService
         return $this->materialManager->getItem($itemId);
     }
 
-    public function getMaterialByVersion($itemId, $versionId): cs_material_item
+    public function getMaterialByVersion($itemId, $versionId): ?cs_material_item
     {
         return $this->materialManager->getItemByVersion($itemId, $versionId);
     }

@@ -96,6 +96,7 @@ class MaterialVersionEditTest extends AbstractApplicationTestCase
         $this->assertSame('Fassung', $this->materialColumn($itemId, 1, 'title'));
 
         $crawler = $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
         $this->assertStringContainsString('Alte Fassung', $crawler->html());
     }
 
@@ -114,6 +115,7 @@ class MaterialVersionEditTest extends AbstractApplicationTestCase
         $this->assertStringNotContainsString('Text der alten Fassung', (string) $this->materialColumn($itemId, 1, 'description'));
 
         $crawler = $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
         $this->assertStringContainsString('Text der alten Fassung', $crawler->html());
     }
 
@@ -230,6 +232,7 @@ class MaterialVersionEditTest extends AbstractApplicationTestCase
         $this->assertSame('Erstes Kapitel', $this->sectionColumn($firstSectionId, 1, 'title'));
 
         $crawler = $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
         $this->assertStringContainsString('Altes Kapitel', $crawler->html());
     }
 
@@ -248,6 +251,7 @@ class MaterialVersionEditTest extends AbstractApplicationTestCase
         $this->assertStringNotContainsString('Kapiteltext der alten Fassung', (string) $this->sectionColumn($firstSectionId, 1, 'description'));
 
         $crawler = $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
         $this->assertStringContainsString('Kapiteltext der alten Fassung', $crawler->html());
     }
 
@@ -297,6 +301,7 @@ class MaterialVersionEditTest extends AbstractApplicationTestCase
     {
         $this->client->request('GET', "/room/$this->roomId/material/create");
         $this->client->followRedirect();
+        $this->assertResponseIsSuccessful();
         $itemId = (int) $this->client->getRequest()->attributes->get('itemId');
 
         $crawler = $this->client->request('GET', "/room/$this->roomId/material/$itemId/edit");
