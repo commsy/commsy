@@ -111,8 +111,10 @@ final readonly class RoomViewChecker
     /**
      * Group rooms — mirrors `cs_grouproom_item::maySee`. Two grant
      * paths: viewer is in the linked project room (with the open-for-
-     * guests caveat for guest viewers), or viewer is browsing in a
-     * private-room context and is a member of the group room.
+     * guests caveat for guest viewers), or viewer is a member of the
+     * group room and browses from the portal or a private room. The
+     * portal is where "My rooms" lives now; it leads a member to this
+     * page when the group room is locked.
      */
     private function canSeeGroupRoom(User $actor, Room $target, ?Room $currentContext): bool
     {
@@ -133,7 +135,7 @@ final readonly class RoomViewChecker
             }
         }
 
-        if ($currentContext !== null && $currentContext->getType() === 'privateroom') {
+        if ($currentContext === null || $currentContext->getType() === 'privateroom') {
             if ($this->actorIsMemberOf($actor, $target)) {
                 return true;
             }

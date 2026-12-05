@@ -172,6 +172,27 @@ final class RoomViewCheckerTest extends TestCase
         self::assertTrue($this->checker->canSee($actor, $target, $privateRoom));
     }
 
+    public function testGroupRoomGrantsMemberAtPortalLevel(): void
+    {
+        $target = $this->room(50, 'grouproom', extras: ['PROJECT_ROOM_ITEM_ID' => 42]);
+        $actor = $this->user(itemId: 5, status: 2, contextId: 7);
+        $actor->setAccount(new Account());
+        $this->userRepository->method('findInContext')->willReturn($this->user(itemId: 105, status: 3, contextId: 50));
+
+        self::assertTrue($this->checker->canSee($actor, $target));
+    }
+
+    public function testGroupRoomDeniesMemberBrowsingFromAnotherRoom(): void
+    {
+        $target = $this->room(50, 'grouproom', extras: ['PROJECT_ROOM_ITEM_ID' => 42]);
+        $otherRoom = $this->room(80, 'project');
+        $actor = $this->user(itemId: 5, status: 2, contextId: 80);
+        $actor->setAccount(new Account());
+        $this->userRepository->method('findInContext')->willReturn($this->user(itemId: 105, status: 3, contextId: 50));
+
+        self::assertFalse($this->checker->canSee($actor, $target, $otherRoom));
+    }
+
     public function testGroupRoomDeniesWhenAllBranchesFail(): void
     {
         $target = $this->room(50, 'grouproom', extras: ['PROJECT_ROOM_ITEM_ID' => 42]);
