@@ -17,6 +17,7 @@ use App\Entity\Account;
 use App\Event\ItemDeletedEvent;
 use App\Message\RefreshRoomContactPersonsMessage;
 use App\Repository\AccountsRepository;
+use App\Repository\NotificationRepository;
 use App\Room\RoomDeletionOptions;
 use App\Room\UserRoomDeleter;
 use App\Rubric\DeletionStrategy;
@@ -45,6 +46,7 @@ class UserMembershipDeleter
         private readonly UserRoomDeleter $userRoomDeleter,
         private readonly UserContentDeleter $userContentDeleter,
         private readonly AccountsRepository $accountsRepository,
+        private readonly NotificationRepository $notificationRepository,
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly MessageBusInterface $messageBus,
     ) {}
@@ -109,6 +111,12 @@ class UserMembershipDeleter
         );
 
         $this->rubricDeletionHelper->softDeleteAuxiliaryRowsForItems([$userItemId], $deleterId);
+
+        // The room's activity leaves the person's dashboard with the membership.
+        $accountId = $account?->getId() ?? $row['account_id'];
+        if ($accountId !== null) {
+            $this->notificationRepository->removeForRecipientInContext((int) $accountId, $contextId);
+        }
 
         if ($typedItem !== null) {
             $this->eventDispatcher->dispatch(new ItemDeletedEvent($typedItem), ItemDeletedEvent::NAME);

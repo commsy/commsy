@@ -106,6 +106,24 @@ class NotificationRepositoryTest extends KernelTestCase
         self::assertCount(0, $this->repository()->findBy(['sourceItemId' => 42]));
     }
 
+    public function testRemoveForRecipientInContextKeepsOtherRoomsAndRecipients(): void
+    {
+        self::bootKernel();
+        $a = AccountFactory::createOne();
+        $b = AccountFactory::createOne();
+
+        $this->persist($a, sourceItemId: 1, contextId: 10);
+        $this->persist($a, sourceItemId: 2, contextId: 10);
+        $this->persist($a, sourceItemId: 3, contextId: 20);
+        $this->persist($b, sourceItemId: 1, contextId: 10);
+
+        $removed = $this->repository()->removeForRecipientInContext((int) $a->getId(), 10);
+
+        self::assertSame(2, $removed);
+        self::assertSame([3], array_map(static fn ($n) => $n->getSourceItemId(), $this->repository()->findForAccount($a)));
+        self::assertCount(1, $this->repository()->findForAccount($b));
+    }
+
     public function testFindForAccountNewestFirstWithContextFilter(): void
     {
         self::bootKernel();

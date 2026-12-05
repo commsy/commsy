@@ -211,6 +211,21 @@ class NotificationRepository extends ServiceEntityRepository
     }
 
     /**
+     * Drop an account's notifications from one room, once its membership there
+     * has ended: what the room holds is no longer the account's to see.
+     *
+     * @return int number of rows deleted
+     */
+    public function removeForRecipientInContext(int $accountId, int $contextId): int
+    {
+        return (int) $this->getEntityManager()
+            ->createQuery('DELETE App\Entity\Notification n WHERE IDENTITY(n.recipient) = :account AND n.contextId = :ctx')
+            ->setParameter('account', $accountId)
+            ->setParameter('ctx', $contextId)
+            ->execute();
+    }
+
+    /**
      * Unread entry activity per room, condensed for the bell: one summary per
      * room, counting distinct entries per action so repeated edits of the same
      * entry stay a single number.
