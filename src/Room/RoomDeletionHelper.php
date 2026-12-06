@@ -13,6 +13,7 @@
 
 namespace App\Room;
 
+use App\Repository\NotificationRepository;
 use App\Room\RoomType;
 use App\Rubric\RubricDeletionHelper;
 use App\Services\LegacyEnvironment;
@@ -33,6 +34,7 @@ class RoomDeletionHelper
     public function __construct(
         private readonly Connection $connection,
         private readonly RubricDeletionHelper $rubricDeletionHelper,
+        private readonly NotificationRepository $notificationRepository,
         LegacyEnvironment $legacyEnvironment,
     ) {
         $this->legacyEnvironment = $legacyEnvironment->getEnvironment();
@@ -100,10 +102,14 @@ class RoomDeletionHelper
 
     /**
      * Soft-deletes every membership row in the room (not the portal-scoped
-     * account rows) plus their aux rows.
+     * account rows) plus their aux rows. The bulk update bypasses
+     * UserMembershipDeleter and the per-item delete events, so the room's
+     * notifications (entries, join requests, decisions) are dropped here.
      */
     public function softDeleteRoomMemberships(int $roomId, int $deleterId): void
     {
+        $this->notificationRepository->removeForContext($roomId);
+
         $userIds = array_map('intval', $this->connection->fetchFirstColumn(
             'SELECT item_id FROM user
                 WHERE context_id = :roomId AND deletion_date IS NULL',
