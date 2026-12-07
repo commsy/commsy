@@ -250,7 +250,7 @@ class AnnouncementController extends BaseController
 
         $pinnedItems = $itemService->getPinnedItems($roomId, [ RubricType::Announcement->value ]);
 
-        $usageInfo = false;
+        $usageInfo = [];
         if ('' != $roomItem->getUsageInfoTextForRubricInForm('announcement')) {
             $usageInfo['title'] = $roomItem->getUsageInfoHeaderForRubric('announcement');
             $usageInfo['text'] = $roomItem->getUsageInfoTextForRubricInForm('announcement');

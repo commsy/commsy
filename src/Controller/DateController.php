@@ -176,7 +176,7 @@ class DateController extends BaseController
 
         $itemsCountArray = $this->dateService->getCountArray($roomId);
 
-        $usageInfo = false;
+        $usageInfo = [];
         /* @noinspection PhpUndefinedMethodInspection */
         if ('' != $roomItem->getUsageInfoTextForRubricInForm('date')) {
             $usageInfo['title'] = $roomItem->getUsageInfoHeaderForRubric('date');
@@ -304,7 +304,7 @@ class DateController extends BaseController
             $this->dateService->setPastFilter(false);
         }
 
-        $usageInfo = false;
+        $usageInfo = [];
         /* @noinspection PhpUndefinedMethodInspection */
         if ('' != $roomItem->getUsageInfoTextForRubricInForm('date')) {
             $usageInfo['title'] = $roomItem->getUsageInfoHeaderForRubric('date');

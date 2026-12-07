@@ -241,7 +241,7 @@
     {% endif %}
 {% endmacro %}
 
-{% macro userIcon(user, size, showTooltip = true, classList = []) %}
+{% macro userIcon(user, size = null, showTooltip = true, classList = []) %}
     {# NOTE: `user` may contain a `cs_user_item` OR an `User` entity #}
     {% set styleAttribute = '' %}
 
@@ -275,7 +275,7 @@
     {% endif %}
 {% endmacro %}
 
-{% macro userIconLink(user, size, showTooltip = true, classList = []) %}
+{% macro userIconLink(user, size = null, showTooltip = true, classList = []) %}
     {% import _self as macros %}
     <a href="{{ path('app_user_detail', {'roomId': user.contextId ?? user.room.itemId, 'itemId': user.itemId}) }}">
         {{ macros.userIcon(user, size, showTooltip, classList) }}
@@ -299,7 +299,7 @@
     </a>
 {% endmacro %}
 
-{% macro actionIcons(title, item, edit, draft) %}
+{% macro actionIcons(title, item, edit, draft = null) %}
     <div class="uk-flex uk-flex-right">
         {% if edit %}
             {% if is_granted('ITEM_EDIT', item.itemId) %}
@@ -315,7 +315,7 @@
    </div>
 {% endmacro %}
 
-{% macro editContent(title, item, edit, content, preview, shortPreview, displayCount, count, draft) %}
+{% macro editContent(title, item, edit, content, preview, shortPreview, displayCount, count, draft = null) %}
     {% import _self as utilsMacros %}
     <hr class="uk-width-9-10"/>
 
@@ -533,7 +533,7 @@
     {% endfor %}
 {% endmacro %}
 
-{% macro contextLink(roomId, context, contextMemberStatus, memberInGroup) %}
+{% macro contextLink(roomId, context, contextMemberStatus, memberInGroup = null) %}
     {% set contextIsArchived = context.archived() %}
     {% if 'locked' in contextMemberStatus %}
         {% if contextIsArchived is same as(true) %}
@@ -599,7 +599,7 @@
     </div>
 {% endmacro %}
 
-{% macro calendarIcon(calendar, feed, size) %}
+{% macro calendarIcon(calendar, feed = null, size = null) %}
     {% if size is empty %}
         {% set size = 10 %}
     {% endif %}

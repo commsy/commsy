@@ -88,7 +88,7 @@ readonly class SecuritySubscriber implements EventSubscriberInterface
             return;
         }
 
-        if ($account->getContextId() !== $portal->getId()) {
+        if ($account->getPortal()?->getId() !== $portal->getId()) {
             $event->setResponse(new RedirectResponse($this->router->generate('app_security_simultaneouslogin', [
                 'portalId' => $portal->getId(),
             ])));

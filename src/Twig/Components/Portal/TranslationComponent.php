@@ -64,7 +64,7 @@ final class TranslationComponent extends AbstractController
 
             $account = $this->security->getUser();
             if ($account instanceof Account) {
-                if ($account->getContextId() === $portalId) {
+                if ($account->getPortal()?->getId() === $portalId) {
                     return;
                 }
             }

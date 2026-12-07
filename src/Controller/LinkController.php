@@ -53,7 +53,7 @@ class LinkController extends AbstractController
             $linkedItems[] = $itemService->getItem($id);
         }
 
-        usort($linkedItems, fn ($firstItem, $secondItem) => $firstItem->getModificationDate() < $secondItem->getModificationDate());
+        usort($linkedItems, fn ($firstItem, $secondItem) => $secondItem->getModificationDate() <=> $firstItem->getModificationDate());
 
         $environment = $legacyEnvironment->getEnvironment();
         $linkedFullItems = [];
@@ -110,7 +110,7 @@ class LinkController extends AbstractController
             $linkedItems[] = $itemService->getItem($id);
         }
 
-        usort($linkedItems, fn ($firstItem, $secondItem) => $firstItem->getModificationDate() < $secondItem->getModificationDate());
+        usort($linkedItems, fn ($firstItem, $secondItem) => $secondItem->getModificationDate() <=> $firstItem->getModificationDate());
 
         $environment = $legacyEnvironment->getEnvironment();
         $linkedFullItems = [];
@@ -167,7 +167,7 @@ class LinkController extends AbstractController
             $linkedItems[] = $itemService->getItem($id);
         }
 
-        usort($linkedItems, fn ($firstItem, $secondItem) => $firstItem->getModificationDate() < $secondItem->getModificationDate());
+        usort($linkedItems, fn ($firstItem, $secondItem) => $secondItem->getModificationDate() <=> $firstItem->getModificationDate());
 
         $environment = $legacyEnvironment->getEnvironment();
         $linkedFullItems = [];
@@ -214,7 +214,7 @@ class LinkController extends AbstractController
             $linkedItems[] = $itemService->getItem($id);
         }
 
-        usort($linkedItems, fn ($firstItem, $secondItem) => $firstItem->getModificationDate() < $secondItem->getModificationDate());
+        usort($linkedItems, fn ($firstItem, $secondItem) => $secondItem->getModificationDate() <=> $firstItem->getModificationDate());
 
         $environment = $legacyEnvironment->getEnvironment();
         $linkedFullItems = [];
@@ -261,7 +261,7 @@ class LinkController extends AbstractController
             $linkedItems[] = $itemService->getItem($id);
         }
 
-        usort($linkedItems, fn ($firstItem, $secondItem) => $firstItem->getModificationDate() < $secondItem->getModificationDate());
+        usort($linkedItems, fn ($firstItem, $secondItem) => $secondItem->getModificationDate() <=> $firstItem->getModificationDate());
 
         $environment = $legacyEnvironment->getEnvironment();
         $linkedFullItems = [];
@@ -308,7 +308,7 @@ class LinkController extends AbstractController
             $linkedItems[] = $itemService->getItem($id);
         }
 
-        usort($linkedItems, fn ($firstItem, $secondItem) => $firstItem->getModificationDate() < $secondItem->getModificationDate());
+        usort($linkedItems, fn ($firstItem, $secondItem) => $secondItem->getModificationDate() <=> $firstItem->getModificationDate());
 
         $environment = $legacyEnvironment->getEnvironment();
         $linkedFullItems = [];

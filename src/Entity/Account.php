@@ -369,6 +369,7 @@ class Account implements UserInterface, PasswordAuthenticatedUserInterface, Pass
      * This is important if, at any given point, sensitive information like
      * the plain-text password is stored on this object.
      */
+    #[Deprecated]
     public function eraseCredentials(): void
     {
     }

@@ -34,7 +34,7 @@ class FeedController extends AbstractController
     {
         $feed = $provider->getFeed($request);
 
-        $format = $request->get('format', 'rss');
+        $format = $request->attributes->get('format', 'rss');
         if (!in_array($format, ['rss', 'atom'], true)) {
             $format = 'rss';
         }

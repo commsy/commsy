@@ -75,7 +75,7 @@ readonly class AccountSubscriber implements EventSubscriberInterface
         $portalRepository = $this->entityManager->getRepository(Portal::class);
 
         /** @var Portal $portal */
-        $portal = $portalRepository->find($account->getContextId());
+        $portal = $portalRepository->find($account->getPortal()?->getId());
         $portalModerators = $portal->getModeratorList($this->legacyEnvironment);
 
         $filteredModerators = array_filter(iterator_to_array($portalModerators), function (cs_user_item $moderator): bool {

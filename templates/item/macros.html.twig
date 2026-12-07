@@ -253,7 +253,7 @@
     {{ macros.editContent('workflow', item, true, content, preview, true, false, 0) }}
 {% endmacro %}
 
-{% macro itemDescription(title, item, edit, content, draft) %}
+{% macro itemDescription(title, item, edit, content, draft = null) %}
     <hr class="uk-width-9-10"/>
 
     <article class="uk-article uk-margin-left uk-margin-right">

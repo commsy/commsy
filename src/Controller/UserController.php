@@ -268,7 +268,7 @@ class UserController extends BaseController
 
         $pinnedItems = $itemService->getPinnedItems($roomId, [ ItemType::User->value ]);
 
-        $usageInfo = false;
+        $usageInfo = [];
         if ('' != $roomItem->getUsageInfoTextForRubricInForm('user')) {
             $usageInfo['title'] = $roomItem->getUsageInfoHeaderForRubric('user');
             $usageInfo['text'] = $roomItem->getUsageInfoTextForRubricInForm('user');

@@ -175,7 +175,7 @@ class DiscussionController extends BaseController
 
         $pinnedItems = $itemService->getPinnedItems($roomId, [ RubricType::Discussion->value, ItemType::DiscussionArticle->value ]);
 
-        $usageInfo = false;
+        $usageInfo = [];
         if ('' != $roomItem->getUsageInfoTextForRubricInForm('discussion')) {
             $usageInfo['title'] = $roomItem->getUsageInfoHeaderForRubric('discussion');
             $usageInfo['text'] = $roomItem->getUsageInfoTextForRubricInForm('discussion');

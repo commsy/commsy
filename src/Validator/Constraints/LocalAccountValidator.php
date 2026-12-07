@@ -41,7 +41,7 @@ class LocalAccountValidator extends ConstraintValidator
 
         $localSource = $this->entityManager->getRepository(AuthSourceLocal::class)
             ->findOneBy([
-                'portal' => $localAccount->getContextId(),
+                'portal' => $localAccount->getPortal()?->getId(),
                 'enabled' => 1,
             ]);
 

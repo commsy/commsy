@@ -1084,7 +1084,7 @@ class cs_user_manager extends cs_manager
             ->setParameter('newUserId', $username)
             ->setParameter('modificationDate', \App\Utils\MysqlDateTime::now())
             ->setParameter('oldUserId', $account->getUsername())
-            ->setParameter('portalId', $account->getContextId());
+            ->setParameter('portalId', $account->getPortal()?->getId());
 
         try {
             $qb->executeStatement();

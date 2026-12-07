@@ -1,6 +1,6 @@
 {% import 'common/footer.html.twig' as footer %}
 
-{% set requestContextId = commsy.portal.id ?? commsy.room.itemId ?? app.user.contextId ?? commsy.server.id %}
+{% set requestContextId = commsy.portal.id ?? commsy.room.itemId ?? app.user.portal.id ?? commsy.server.id %}
 
 <!DOCTYPE html>
 <html lang="{{ selectedLanguage() }}">

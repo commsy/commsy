@@ -1,4 +1,4 @@
-{% macro title(item, modifierList, userCount, readCount, readSinceModificationCount, draft, showRating, showWorkflow, withTrafficLight, ratingArray, workflowTitles) %}
+{% macro title(item, modifierList, userCount, readCount, readSinceModificationCount, draft = null, showRating = null, showWorkflow = null, withTrafficLight = null, ratingArray = null, workflowTitles = null) %}
     {% import 'utils/macros.html.twig' as macros %}
     {% set pathName = '' %}
     {% if item.itemType == 'material' %}

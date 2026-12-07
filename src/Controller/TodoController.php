@@ -116,7 +116,7 @@ class TodoController extends BaseController
 
         $pinnedItems = $itemService->getPinnedItems($roomId, [ RubricType::Todo->value, ItemType::Step->value ]);
 
-        $usageInfo = false;
+        $usageInfo = [];
         if ('' != $roomItem->getUsageInfoTextForRubricInForm('todo')) {
             $usageInfo['title'] = $roomItem->getUsageInfoHeaderForRubric('todo');
             $usageInfo['text'] = $roomItem->getUsageInfoTextForRubricInForm('todo');

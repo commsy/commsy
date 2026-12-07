@@ -1,4 +1,4 @@
-{% macro server(server, portal) %}
+{% macro server(server, portal = null) %}
     {# server announcements #}
     {% set showServerNews = server.announcementEnabled|default(false) %}
     {% if showServerNews and not (portal.serverAnnouncementEnabled ?? true) %}

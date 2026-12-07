@@ -246,7 +246,7 @@ class SecurityController extends AbstractController
             if ('submit' === $clickedButtonName) {
                 $localSource = $managerRegistry->getRepository(AuthSourceLocal::class)
                     ->findOneBy([
-                        'portal' => $localAccount->getContextId(),
+                        'portal' => $localAccount->getPortal()?->getId(),
                         'enabled' => 1,
                     ]);
                 $localAccount = $managerRegistry->getRepository(Account::class)

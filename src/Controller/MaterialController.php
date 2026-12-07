@@ -230,7 +230,7 @@ class MaterialController extends BaseController
 
         $pinnedItems = $itemService->getPinnedItems($roomId, [ RubricType::Material->value, ItemType::Section->value ]);
 
-        $usageInfo = false;
+        $usageInfo = [];
         if ('' != $roomItem->getUsageInfoTextForRubricInForm('material')) {
             $usageInfo['title'] = $roomItem->getUsageInfoHeaderForRubric('material');
             $usageInfo['text'] = $roomItem->getUsageInfoTextForRubricInForm('material');

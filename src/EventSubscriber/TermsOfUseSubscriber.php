@@ -80,7 +80,7 @@ class TermsOfUseSubscriber implements EventSubscriberInterface
          */
 
         /** @var Portal $portal */
-        $portal = $portalRepository->findOneById($account->getContextId());
+        $portal = $portalRepository->findOneById($account->getPortal()?->getId());
 
         if ($portal && $portal->hasAGBEnabled()) {
             $portalUser = $this->userService->getPortalUser($account);

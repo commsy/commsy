@@ -66,7 +66,7 @@ final readonly class MenuBuilder
                 $menu->addChild('personal', [
                     'route' => 'app_account_personal',
                     'routeParameters' => [
-                        'portalId' => $account->getContextId(),
+                        'portalId' => $account->getPortal()?->getId(),
                     ],
                     'extras' => [
                         'icon' => 'uk-icon-user uk-icon-small uk-icon-justify',
@@ -92,7 +92,7 @@ final readonly class MenuBuilder
                     'label' => 'combineAccount',
                     'route' => 'app_account_mergeaccounts',
                     'routeParameters' => [
-                        'portalId' => $account->getContextId(),
+                        'portalId' => $account->getPortal()?->getId(),
                     ],
                     'extras' => [
                         'icon' => 'uk-icon-sitemap uk-icon-small uk-icon-justify',
@@ -104,7 +104,7 @@ final readonly class MenuBuilder
                 $menu->addChild('newsletter', [
                     'route' => 'app_account_newsletter',
                     'routeParameters' => [
-                        'portalId' => $account->getContextId(),
+                        'portalId' => $account->getPortal()?->getId(),
                     ],
                     'extras' => [
                         'icon' => 'uk-icon-newspaper-o uk-icon-small uk-icon-justify',
@@ -117,7 +117,7 @@ final readonly class MenuBuilder
                     'label' => 'Privacy',
                     'route' => 'app_account_privacy',
                     'routeParameters' => [
-                        'portalId' => $account->getContextId(),
+                        'portalId' => $account->getPortal()?->getId(),
                     ],
                     'extras' => [
                         'icon' => 'uk-icon-user-secret uk-icon-small uk-icon-justify',
@@ -129,7 +129,7 @@ final readonly class MenuBuilder
                 $menu->addChild('additional', [
                     'route' => 'app_account_additional',
                     'routeParameters' => [
-                        'portalId' => $account->getContextId(),
+                        'portalId' => $account->getPortal()?->getId(),
                     ],
                     'extras' => [
                         'icon' => 'uk-icon-plus-square uk-icon-small uk-icon-justify',
@@ -143,7 +143,7 @@ final readonly class MenuBuilder
                     $menu->addChild('notifications', [
                         'route' => 'app_account_notifications',
                         'routeParameters' => [
-                            'portalId' => $account->getContextId(),
+                            'portalId' => $account->getPortal()?->getId(),
                         ],
                         'extras' => [
                             'icon' => 'uk-icon-bell uk-icon-small uk-icon-justify',
@@ -155,7 +155,7 @@ final readonly class MenuBuilder
                 $menu->addChild('deleteAccount', [
                     'route' => 'app_account_deleteaccount',
                     'routeParameters' => [
-                        'portalId' => $account->getContextId(),
+                        'portalId' => $account->getPortal()?->getId(),
                     ],
                     'extras' => [
                         'icon' => 'uk-icon-trash uk-icon-small uk-icon-justify',

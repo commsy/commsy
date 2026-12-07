@@ -103,7 +103,7 @@ class TopicController extends BaseController
 
         $pinnedItems = $itemService->getPinnedItems($roomId, [ LabelType::Topic->value, RubricType::Label->value ]);
 
-        $usageInfo = false;
+        $usageInfo = [];
         if ('' != $roomItem->getUsageInfoTextForRubricInForm('topic')) {
             $usageInfo['title'] = $roomItem->getUsageInfoHeaderForRubric('topic');
             $usageInfo['text'] = $roomItem->getUsageInfoTextForRubricInForm('topic');

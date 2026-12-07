@@ -115,7 +115,7 @@ class ProjectController extends AbstractController
 
         $itemsCountArray = $projectService->getCountArray($roomId);
 
-        $usageInfo = false;
+        $usageInfo = [];
 
         $legacyEnvironment = $environment->getEnvironment();
         $roomManager = $legacyEnvironment->getRoomManager();
