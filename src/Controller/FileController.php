@@ -14,11 +14,11 @@
 namespace App\Controller;
 
 use App\Entity\Account;
+use App\Entity\Files;
 use App\Entity\Portal;
 use App\Entity\Server;
 use App\Files\InlineFilePolicy;
 use App\Files\ProfileHelper;
-use App\Repository\FilesRepository;
 use App\Utils\FileService;
 use App\Utils\RoomService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -41,19 +41,15 @@ use Vich\UploaderBundle\Handler\DownloadHandler;
 class FileController extends AbstractController
 {
     #[Route(path: '/file/{fileId}/{disposition}')]
-    #[IsGranted('FILE_DOWNLOAD', subject: 'fileId')]
+    #[IsGranted('FILE_DOWNLOAD', subject: 'file')]
     public function getFile(
         Request $request,
         FileService $fileService,
-        FilesRepository $filesRepository,
-        int $fileId,
+        // Resolved before the permission check: an unknown or deleted file is not found.
+        #[MapEntity(expr: 'repository.findOneBy({"filesId": fileId, "deleterId": null})')]
+        Files $file,
         string $disposition = 'attachment'
     ): Response {
-        $file = $filesRepository->findOneBy(['filesId' => $fileId]);
-        if (!$file) {
-            throw $this->createNotFoundException('The requested file does not exist');
-        }
-
         $absolutePath = $fileService->makeAbsolute($file);
         if (!file_exists($absolutePath)) {
             throw $this->createNotFoundException('The requested file does not exist');

@@ -33,9 +33,8 @@ use Zenstruck\Foundry\Attribute\WithStory;
  * (testExternalViewerCanSeeItemInPrivateRoom etc.) since FileVoter is a
  * thin wrapper around the same legacy machinery.
  *
- * What we pin here is the Voter's edge guard: a non-existent file id leads
- * to a LogicException because the voter assumes the lookup succeeds. The
- * Phase 2 FilePermissionChecker should harden this.
+ * The voter votes on file entities only; the controller resolves the file
+ * first, so an unknown file is not found before any vote.
  *
  * Full file-creation integration (creating a cs_file_item linked to a
  * Material item, with portal_id, files_id UUID, item_link_file rows) is
@@ -47,12 +46,11 @@ final class FileVoterTest extends KernelTestCase
 {
     use BootsVoter;
 
-    public function testNonExistentFileIdRaisesLogicException(): void
+    public function testAFileIdIsNoSubjectToVoteOn(): void
     {
         $this->loginAs($this->portalAccount);
 
-        $this->expectException(\LogicException::class);
-        $this->authChecker->isGranted(FileVoter::DOWNLOAD, 999_999_999);
+        self::assertFalse($this->authChecker->isGranted(FileVoter::DOWNLOAD, 999_999_999));
     }
 
     protected function setUp(): void

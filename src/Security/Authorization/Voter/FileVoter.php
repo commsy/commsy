@@ -11,14 +11,11 @@
 namespace App\Security\Authorization\Voter;
 
 use App\Entity\Account;
+use App\Entity\Files;
 use App\Files\FilePermissionChecker;
-use App\Repository\FilesRepository;
 use App\Security\Permission\Legacy\LegacyPermissionBridge;
 use App\Services\LegacyEnvironment;
-use App\Utils\FileService;
 use cs_environment;
-use cs_file_item;
-use LogicException;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
@@ -30,36 +27,27 @@ class FileVoter extends Voter
 
     public function __construct(
         LegacyEnvironment $legacyEnvironment,
-        private readonly FileService $fileService,
         private readonly FilePermissionChecker $filePermissionChecker,
-        private readonly FilesRepository $filesRepository,
         private readonly LegacyPermissionBridge $legacyBridge,
     ) {
         $this->legacyEnvironment = $legacyEnvironment->getEnvironment();
     }
 
+    /**
+     * The controller resolves the file first; an unknown file never gets here.
+     */
     protected function supports($attribute, $subject): bool
     {
-        return in_array($attribute, [
-            self::DOWNLOAD,
-        ]);
+        return self::DOWNLOAD === $attribute && $subject instanceof Files;
     }
 
     protected function voteOnAttribute($attribute, $subject, TokenInterface $token): bool
     {
-        $fileId = (int) $subject;
-        $fileItem = $this->fileService->getFile($fileId);
+        assert($subject instanceof Files);
         /** @var ?Account $user */
         $user = $token->getUser();
 
-        if ($fileItem instanceof cs_file_item && self::DOWNLOAD === $attribute) {
-            return $this->canDownload($fileItem, $user);
-        }
-
-        // Preserves the pre-refactor behavior: a non-existent fileId
-        // (FileService returns null) or an unsupported attribute throws.
-        // Pinned by `FileVoterTest::testNonExistentFileIdRaisesLogicException`.
-        throw new LogicException('This code should not be reached!');
+        return $this->canDownload($subject, $user);
     }
 
     /**
@@ -69,13 +57,8 @@ class FileVoter extends Voter
      * Mirrors the legacy two-branch logic in
      * `cs_file_item::maySee` + `mayExternalViewerSeeLinkedItem` 1:1.
      */
-    private function canDownload(cs_file_item $fileItem, ?Account $user): bool
+    private function canDownload(Files $file, ?Account $user): bool
     {
-        $file = $this->filesRepository->find((int) $fileItem->getFileID());
-        if ($file === null) {
-            return false;
-        }
-
         $actor = $this->legacyBridge->userFromLegacy(
             $this->legacyEnvironment->getCurrentUserItem(),
         );
@@ -85,7 +68,7 @@ class FileVoter extends Voter
         }
 
         if ($user instanceof Account
-            && $this->filePermissionChecker->canExternalViewerSee((int) $fileItem->getFileID(), $user->getUsername())
+            && $this->filePermissionChecker->canExternalViewerSee($file->getFilesId(), $user->getUsername())
         ) {
             return true;
         }
