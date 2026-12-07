@@ -22,6 +22,8 @@ use App\User\UserStatus;
 use DateTimeInterface;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\Query\Expr\Join;
@@ -34,6 +36,32 @@ class RoomRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Room::class);
+    }
+
+    /**
+     * The room with the id, or none. A profile of a portal or of the server
+     * names its context as a room, which leaves a reference to a room that
+     * does not exist; such a reference is no room.
+     *
+     * WORKAROUND: User::$room maps user.context_id, which holds a portal or
+     * the server for those profiles. Remove this override once the mapping
+     * stops claiming a room there (context id as a plain column, portal from
+     * portal_id).
+     */
+    public function find(mixed $id, LockMode|int|null $lockMode = null, ?int $lockVersion = null): ?Room
+    {
+        $room = parent::find($id, $lockMode, $lockVersion);
+        if (null === $room || !$this->getEntityManager()->isUninitializedObject($room)) {
+            return $room;
+        }
+
+        try {
+            $this->getEntityManager()->initializeObject($room);
+        } catch (EntityNotFoundException) {
+            return null;
+        }
+
+        return $room;
     }
 
     /**
