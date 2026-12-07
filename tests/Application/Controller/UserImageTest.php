@@ -84,6 +84,28 @@ final class UserImageTest extends AbstractApplicationTestCase
         self::assertSame($inOwnRoom, $viaOtherRoom);
     }
 
+    /**
+     * The colour of the initials follows from the user id; for some ids it
+     * once was no colour at all.
+     */
+    #[WithStory(RoomWithMemberStory::class)]
+    public function testTheInitialsAreDrawnForEveryUserId(): void
+    {
+        /** @var Account $account */
+        $account = RoomWithMemberStory::get('account');
+        /** @var Room $room */
+        $room = RoomWithMemberStory::get('room');
+        /** @var User $user */
+        $user = RoomWithMemberStory::get('roomUser');
+        static::getContainer()->get(EntityManagerInterface::class)->getConnection()
+            ->update('user', ['user_id' => 'user1875'], ['item_id' => $user->getItemId()]);
+
+        $this->loginAsUser($account->getContextId(), $account->getUsername(), $account->getPlainPassword());
+        $initials = $this->fetch("/room/{$room->getItemId()}/user/{$user->getItemId()}/initials");
+
+        self::assertSame('image/png', getimagesizefromstring($initials)['mime'] ?? null);
+    }
+
     #[WithStory(RoomWithMemberStory::class)]
     public function testAnIdThatIsNoPersonIsNotFound(): void
     {

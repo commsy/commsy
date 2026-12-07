@@ -13,31 +13,24 @@
 
 namespace App\Services;
 
-use App\Account\AccountManager;
 use App\Account\AccountSetting;
 use App\Account\AccountSettingsManager;
 use App\Entity\Account;
-use App\Entity\User;
 use App\Repository\UserRepository;
-use App\Utils\UserService;
-use cs_user_item;
-use OzdemirBurak\Iris\Color\Hex;
-use OzdemirBurak\Iris\Exceptions\InvalidColorException;
+use OzdemirBurak\Iris\Color\Hsl;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
+/**
+ * The placeholder picture of a person without an own one: their initials on a
+ * background colour that follows from the user id.
+ */
 class AvatarService
 {
-    private int $type;
+    /** Every placeholder shares saturation and lightness; only the hue differs. */
+    private const int SATURATION = 60;
+    private const int LIGHTNESS = 85;
 
-    private int $colorScheme;
-
-    private ?User $user = null;
-
-    private ?Account $account = null;
-
-    private int $imageWidth = 100;
-
-    private int $imageHeight = 100;
+    private const int IMAGE_SIZE = 100;
 
     private string $kernelProjectDir;
 
@@ -49,165 +42,61 @@ class AvatarService
         $this->kernelProjectDir = $parameterBag->get('kernel.project_dir');
     }
 
-    /**
-     * @throws InvalidColorException
-     */
-    public function getAvatar($itemId, int $type = 0, int $colorScheme = 0): bool|string
+    public function getAvatar(int $itemId): false|string
     {
-        $this->user = $this->userRepository->find($itemId);
-        if (!$this->user) {
+        $user = $this->userRepository->find($itemId);
+        $account = $user?->getAccount();
+        if (null === $user || null === $account) {
             return false;
         }
 
-        $account = $this->user->getAccount();
-        if (!$account) {
-            return false;
-        }
-        $this->account = $account;
-
-        $this->type = $type;
-        $this->colorScheme = $colorScheme;
-
-        return $this->generateAvatar();
+        return $this->initialsAvatar($account, (string) $user->getUserId());
     }
 
     /**
-     * @throws InvalidColorException
+     * The background colour of a user id: the same id always gets the same
+     * colour, and any id gets a valid one.
+     *
+     * @return array{red: int, green: int, blue: int}
      */
-    public function generateAvatar(): false|string
+    public function colorOf(string $userId): array
     {
-        if (0 == $this->type || 1 == $this->type) {
-            return $this->generateInitialsAvatar();
-        }
+        $hue = crc32($userId) % 360;
+        $rgb = (new Hsl(sprintf('hsl(%d,%d%%,%d%%)', $hue, self::SATURATION, self::LIGHTNESS)))->toRgb();
 
-        return file_get_contents($this->kernelProjectDir.'/src/Resources/img/user_unknown.gif');
-    }
-
-    /**
-     * @throws InvalidColorException
-     */
-    public function generateInitialsAvatar(): false|string
-    {
-        $customInitials = $this->settingsManager->getSetting($this->account, AccountSetting::CUSTOM_INITIALS)['initials'];
-        $initialString = !empty($customInitials) ? $customInitials : $this->account->getDefaultInitials();
-
-        if (1 == $this->type) {
-            $image = @imagecreatefromgif($this->kernelProjectDir.'/src/Resources/img/user_unknown.gif');
-            $imageSize = getimagesize($this->kernelProjectDir.'/src/Resources/img/user_unknown.gif');
-            $this->imageWidth = $imageSize[0];
-            $this->imageHeight = $imageSize[1];
-            $fontSize = 50;
-        } else {
-            $image = @imagecreate($this->imageWidth, $this->imageHeight);
-            $fontSize = mb_strlen($initialString, 'UTF8') <= 2 ? 38 : 29;
-        }
-
-        $colors = $this->getColors($image);
-
-        imagefill($image, 0, 0, $colors['background']);
-
-        $font = $this->kernelProjectDir.'/src/Resources/fonts/LiberationSans-Regular.ttf';
-        $angle = 0;
-
-        $textBox = imagettfbbox($fontSize, $angle, $font, $initialString);
-
-        // Get your Text Width and Height
-        $textWidth = $textBox[2] - $textBox[0];
-        $textHeight = $textBox[7] - $textBox[1];
-
-        // Calculate coordinates of the text (imagettftext expects ints)
-        $x = (int) (($this->imageWidth / 2) - ($textWidth / 2));
-        $y = (int) (($this->imageHeight / 2) - ($textHeight / 2));
-
-        imagettftext($image, $fontSize, $angle, $x, $y, $colors['text'], $font, $initialString);
-
-        ob_start();
-        imagepng($image);
-        $stringdata = ob_get_contents();
-        ob_end_clean();
-
-        return $stringdata;
-    }
-
-    /**
-     * @throws InvalidColorException
-     */
-    public function getColors($image): array
-    {
-        $colors = [];
-
-        $colorBaseString = $this->user->getUserId();
-
-        $hexValue = dechex(crc32($colorBaseString.strrev($colorBaseString)));
-        $colorCode = substr($hexValue, 0, 6);
-        $hexColor = new Hex('#'.$colorCode);
-
-        if (0 == $this->colorScheme) {
-            $hslColor = $hexColor->toHsl();
-            $l = $hslColor->lightness() + 50;
-            $hslColor->lightness($l > 90 ? 90 : $l);
-            $rgbColor = $hslColor->toRgb();
-            $colors['background'] = imagecolorallocate($image, $rgbColor->red(), $rgbColor->green(), $rgbColor->blue());
-            $colors['text'] = imagecolorallocate($image, 120, 120, 120);
-        } else {
-            if (1 == $this->colorScheme) {
-                $hslColor = $hexColor->toHsl();
-                $l = $hslColor->lightness();
-                $hslColor->lightness($l > 90 ? 90 : $l);
-                $rgbColor = $hslColor->toRgb();
-                if (1 == $this->type) {
-                    $colors['background'] = imagecolorallocate($image, 255, 255, 255);
-                } else {
-                    $colors['background'] = imagecolorallocate($image, 220, 220, 220);
-                }
-                $colors['text'] = imagecolorallocate($image, $rgbColor->red(), $rgbColor->green(), $rgbColor->blue());
-            } else {
-                if (2 == $this->colorScheme) {
-                    $hexColor = new Hex('#6593B3');
-
-                    if (1 == strlen($colorBaseString) % 2) {
-                        $percent = strlen($colorBaseString) * -1.5;
-                        $colors['text'] = imagecolorallocate($image, 240, 240, 240);
-                    } else {
-                        $percent = strlen($colorBaseString) * 1.5;
-                        $colors['text'] = imagecolorallocate($image, 120, 120, 120);
-                    }
-
-                    $hslColor = $hexColor->toHsl();
-                    $l = $hslColor->lightness() + $percent;
-                    $hslColor->lightness($l > 90 ? 90 : $l);
-                    $rgbColor = $hslColor->toRgb();
-
-                    $colors['background'] = imagecolorallocate($image, $rgbColor->red(), $rgbColor->green(),
-                        $rgbColor->blue());
-                } else {
-                    if (3 == $this->colorScheme) {
-                        $hexColor = new Hex('#6593B3');
-
-                        if (1 == strlen($colorBaseString) % 2) {
-                            $percent = strlen($colorBaseString) * -1;
-                        } else {
-                            $percent = strlen($colorBaseString) * 1;
-                        }
-
-                        $hslColor = $hexColor->toHsl();
-                        $l = $hslColor->lightness() + $percent;
-                        $hslColor->lightness($l > 100 ? 100 : $l);
-                        $rgbColor = $hslColor->toRgb();
-
-                        $colors['text'] = imagecolorallocate($image, $rgbColor->red(), $rgbColor->green(),
-                            $rgbColor->blue());
-                        $colors['background'] = imagecolorallocate($image, 240, 240, 240);
-                    }
-                }
-            }
-        }
-
-        return $colors;
+        return ['red' => (int) $rgb->red(), 'green' => (int) $rgb->green(), 'blue' => (int) $rgb->blue()];
     }
 
     public function getUnknownUserImage(): false|string
     {
         return file_get_contents($this->kernelProjectDir.'/src/Resources/img/user_unknown.gif');
+    }
+
+    private function initialsAvatar(Account $account, string $userId): false|string
+    {
+        $customInitials = $this->settingsManager->getSetting($account, AccountSetting::CUSTOM_INITIALS)['initials'];
+        $initialString = !empty($customInitials) ? $customInitials : $account->getDefaultInitials();
+
+        $image = imagecreate(self::IMAGE_SIZE, self::IMAGE_SIZE);
+        $fontSize = mb_strlen($initialString, 'UTF8') <= 2 ? 38 : 29;
+
+        $background = $this->colorOf($userId);
+        imagefill($image, 0, 0, imagecolorallocate($image, $background['red'], $background['green'], $background['blue']));
+        $textColor = imagecolorallocate($image, 120, 120, 120);
+
+        $font = $this->kernelProjectDir.'/src/Resources/fonts/LiberationSans-Regular.ttf';
+        $textBox = imagettfbbox($fontSize, 0, $font, $initialString);
+        $textWidth = $textBox[2] - $textBox[0];
+        $textHeight = $textBox[7] - $textBox[1];
+
+        // centre the text (imagettftext expects ints)
+        $x = (int) ((self::IMAGE_SIZE / 2) - ($textWidth / 2));
+        $y = (int) ((self::IMAGE_SIZE / 2) - ($textHeight / 2));
+        imagettftext($image, $fontSize, 0, $x, $y, $textColor, $font, $initialString);
+
+        ob_start();
+        imagepng($image);
+
+        return ob_get_clean();
     }
 }
