@@ -114,10 +114,14 @@ class ICalController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
+        // the person the hash was given to; with an unknown hash a room open
+        // for guests serves what a guest sees
         if ($request->query->has('hid')) {
-            $hash = $hashRepository->findByICalHash($request->query->get('hid'));
-            $userManager = $legacyEnvironment->getUserManager();
-            $legacyEnvironment->setCurrentUserItem($userManager->getItem($hash->getUserId()));
+            $hash = $hashRepository->findOneBy(['ical' => $request->query->get('hid')]);
+            if (null !== $hash) {
+                $userManager = $legacyEnvironment->getUserManager();
+                $legacyEnvironment->setCurrentUserItem($userManager->getItem($hash->getUserId()));
+            }
         }
 
         // export
@@ -226,12 +230,13 @@ class ICalController extends AbstractController
             // create new calendar event
             $event = new Event(new UniqueIdentifier($item->getItemID()));
 
-            // setup organizer; an address hidden in the room stays out, as for the attendees
+            // setup organizer; an address hidden in the room stays out, as for the attendees,
+            // and a creator removed for good leaves the date without one
             $creatorItem = $item->getCreator();
-            $fullName = $creatorItem->getFullName();
-            $email = $creatorItem->getEmail();
+            $fullName = $creatorItem?->getFullName();
+            $email = $creatorItem?->getEmail();
 
-            if (!empty($fullName) && !empty($email) && $creatorItem->isEmailVisible()) {
+            if (null !== $creatorItem && !empty($fullName) && !empty($email) && $creatorItem->isEmailVisible()) {
                 $event->setOrganizer(new Organizer(new EmailAddress($email), $fullName));
             }
 

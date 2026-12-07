@@ -157,6 +157,42 @@ class ICalControllerTest extends AbstractApplicationTestCase
     }
 
     /**
+     * A date whose creator was removed for good stays in the feed, without an
+     * organizer; it must not take the whole feed down.
+     */
+    public function testADateWhoseCreatorIsGoneStaysInTheFeed(): void
+    {
+        $this->seedDefaultCalendar();
+        $orphan = $this->createDate('Verwaist', date('Y-m-d H:i:s', strtotime('+1 day')));
+        $this->connection()->executeStatement('SET FOREIGN_KEY_CHECKS = 0');
+        $this->connection()->update('dates', ['creator_id' => 999999999], ['item_id' => $orphan]);
+        $this->connection()->executeStatement('SET FOREIGN_KEY_CHECKS = 1');
+
+        $feed = $this->feed('');
+
+        $this->assertStringContainsString('SUMMARY:Verwaist', $feed);
+        $this->assertStringNotContainsString('ORGANIZER', $feed);
+    }
+
+    /**
+     * A room open for guests needs no hash; an unknown one, left over from a
+     * removed membership or an old link, gets the feed a guest gets.
+     */
+    public function testARoomOpenForGuestsServesItsFeedForAnUnknownHash(): void
+    {
+        $this->seedDefaultCalendar();
+        $this->createDate('Offen', date('Y-m-d H:i:s', strtotime('+1 day')));
+        // only a community room can be open for guests
+        $this->connection()->update('room', ['type' => 'community', 'is_open_for_guests' => 1], ['item_id' => $this->room->getItemId()]);
+        $this->connection()->update('items', ['type' => 'community'], ['item_id' => $this->room->getItemId()]);
+
+        $this->client->request('GET', "/ical/{$this->room->getItemId()}?hid=notarealhash");
+
+        $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString('SUMMARY:Offen', (string) $this->client->getResponse()->getContent());
+    }
+
+    /**
      * A private room serves the dates of its calendar too, together with
      * those of the rooms its owner shows in "my calendar".
      */
