@@ -433,13 +433,16 @@ class cs_tag_manager extends cs_manager
         return $retour;
     }
 
-     public function createRootTagItemFor($context_id)
+     /**
+      * @param cs_user_item|null $creator who creates the room; by default whoever is signed in
+      */
+     public function createRootTagItemFor($context_id, ?cs_user_item $creator = null)
      {
          if (!empty($context_id)) {
              $item = $this->getNewItem();
              $item->setTitle('CS_TAG_ROOT');
              $item->setContextID($context_id);
-             $item->setCreatorItem($this->_environment->getCurrentUserItem());
+             $item->setCreatorItem($creator ?? $this->_environment->getCurrentUserItem());
              $item->save();
              unset($item);
          }
@@ -510,24 +513,17 @@ class cs_tag_manager extends cs_manager
      */
     public function _newTag($item)
     {
-        $user = $item->getCreatorItem();
-        $modificator = $item->getModificatorItem();
         $current_datetime = \App\Utils\MysqlDateTime::now();
-        $user_id = $user->getItemID();
-        if (empty($user_id)) {
-            $user_id = $this->_environment->getRootUserItemID();
-        }
-        $modificator_id = $modificator->getItemID();
-        if (empty($modificator_id)) {
-            $modificator_id = $this->_environment->getRootUserItemID();
-        }
+        // without a known person (no one signed in) both stay empty
+        $user_id = $item->getCreatorItem()?->getItemID();
+        $modificator_id = $item->getModificatorItem()?->getItemID();
 
         $query = 'INSERT INTO '.$this->addDatabasePrefix($this->_db_table).' SET '.
                   'item_id="'.\App\Legacy\SqlStringEscaper::escape($item->getItemID()).'",'.
                   'context_id="'.\App\Legacy\SqlStringEscaper::escape($item->getContextID()).'",'.
-                  'creator_id="'.\App\Legacy\SqlStringEscaper::escape($user_id).'",'.
+                  'creator_id='.(empty($user_id) ? 'NULL' : '"'.\App\Legacy\SqlStringEscaper::escape($user_id).'"').','.
                   'creation_date="'.$current_datetime.'",'.
-                  'modifier_id="'.\App\Legacy\SqlStringEscaper::escape($modificator_id).'",'.
+                  'modifier_id='.(empty($modificator_id) ? 'NULL' : '"'.\App\Legacy\SqlStringEscaper::escape($modificator_id).'"').','.
                   'modification_date="'.$current_datetime.'",'.
                   'title="'.\App\Legacy\SqlStringEscaper::escape($item->getTitle()).'"';
         $result = $this->_db_connector->performQuery($query);

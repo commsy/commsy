@@ -846,7 +846,10 @@ class cs_room_item extends cs_context_item
         $this->_addExtra('USAGE_INFO_FORM_HEADER', $value_array);
     }
 
-    public function initTagRootItem()
+    /**
+     * @param cs_user_item|null $creator who creates the room; by default whoever is signed in
+     */
+    public function initTagRootItem(?cs_user_item $creator = null)
     {
         $tag_manager = $this->_environment->getTagManager();
         $tag_root_item = $tag_manager->getRootTagItemFor($this->getItemID());
@@ -856,7 +859,7 @@ class cs_room_item extends cs_context_item
         if (!isset($tag_root_item)
             or empty($tag_root_item_id)
         ) {
-            $tag_manager->createRootTagItemFor($this->getItemID());
+            $tag_manager->createRootTagItemFor($this->getItemID(), $creator);
         }
         unset($tag_root_item);
         unset($tag_manager);

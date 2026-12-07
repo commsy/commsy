@@ -41,6 +41,40 @@ class AccountControllerTest extends AbstractApplicationTestCase
         $this->assertResponseRedirects("/login/{$portal->getId()}");
     }
 
+    /**
+     * There is no root profile in the user table; signing up must not need
+     * one. The new person creates their private room and its root tag.
+     */
+    #[WithStory(PortalStory::class)]
+    public function testSignUpWithoutARootProfile(): void
+    {
+        $portal = PortalStory::get('portal');
+        $connection = static::getContainer()->get(EntityManagerInterface::class)->getConnection();
+        $connection->executeStatement("DELETE FROM user WHERE user_id = 'root'");
+
+        $this->client->request('GET', "/register/{$portal->getId()}");
+        $this->client->submitForm('sign_up_form[submit]', [
+            'sign_up_form[firstname]' => 'Firstname',
+            'sign_up_form[lastname]' => 'Lastname',
+            'sign_up_form[username]' => 'username',
+            'sign_up_form[email][first]' => 'some@mail.test',
+            'sign_up_form[email][second]' => 'some@mail.test',
+            'sign_up_form[plainPassword][first]' => 'zfCbzLm9h4$h',
+            'sign_up_form[plainPassword][second]' => 'zfCbzLm9h4$h',
+        ]);
+
+        $this->assertResponseRedirects("/login/{$portal->getId()}");
+
+        $owner = $connection->fetchAssociative(
+            "SELECT u.item_id, u.context_id FROM user u JOIN room r ON r.item_id = u.context_id WHERE u.user_id = 'username' AND r.type = 'privateroom'"
+        );
+        $this->assertNotFalse($owner, 'the private room and its owner exist');
+        $this->assertSame(
+            ['creator_id' => $owner['item_id'], 'modifier_id' => $owner['item_id']],
+            $connection->fetchAssociative("SELECT creator_id, modifier_id FROM tag WHERE context_id = ? AND title = 'CS_TAG_ROOT'", [$owner['context_id']])
+        );
+    }
+
     #[WithStory(PortalStory::class)]
     public function testSignUpWithBadPassword(): void
     {
