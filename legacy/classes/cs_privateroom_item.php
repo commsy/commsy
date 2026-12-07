@@ -193,7 +193,6 @@ class cs_privateroom_item extends cs_room_item
 
         $this->_save($manager);
 
-        $new_room_user = null;
         if (empty($item_id)) {
             // create first moderator
             $current_user = $this->getCreatorItem();
@@ -213,9 +212,10 @@ class cs_privateroom_item extends cs_room_item
         // why saving for the second time?
         $this->_save($manager);
 
-        // the owner creates the room, also when signing up with no one signed in
+        // whoever creates the room creates its root tag, like in every other
+        // room: the portal profile, also when signing up with no one signed in
         if (empty($item_id)) {
-            $this->initTagRootItem($new_room_user);
+            $this->initTagRootItem($this->getCreatorItem());
         }
     }
 

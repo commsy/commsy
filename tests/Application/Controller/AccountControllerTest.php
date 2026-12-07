@@ -65,13 +65,14 @@ class AccountControllerTest extends AbstractApplicationTestCase
 
         $this->assertResponseRedirects("/login/{$portal->getId()}");
 
-        $owner = $connection->fetchAssociative(
-            "SELECT u.item_id, u.context_id FROM user u JOIN room r ON r.item_id = u.context_id WHERE u.user_id = 'username' AND r.type = 'privateroom'"
-        );
-        $this->assertNotFalse($owner, 'the private room and its owner exist');
+        // like every room, the private room's root tag comes from whoever creates the room: the portal profile
+        $portalProfileId = $connection->fetchOne("SELECT item_id FROM user WHERE user_id = 'username' AND context_id = ?", [$portal->getId()]);
+        $privateRoomId = $connection->fetchOne("SELECT r.item_id FROM room r JOIN user u ON u.context_id = r.item_id WHERE u.user_id = 'username' AND r.type = 'privateroom'");
+        $this->assertNotFalse($portalProfileId, 'the portal profile exists');
+        $this->assertNotFalse($privateRoomId, 'the private room exists');
         $this->assertSame(
-            ['creator_id' => $owner['item_id'], 'modifier_id' => $owner['item_id']],
-            $connection->fetchAssociative("SELECT creator_id, modifier_id FROM tag WHERE context_id = ? AND title = 'CS_TAG_ROOT'", [$owner['context_id']])
+            ['creator_id' => $portalProfileId, 'modifier_id' => $portalProfileId],
+            $connection->fetchAssociative("SELECT creator_id, modifier_id FROM tag WHERE context_id = ? AND title = 'CS_TAG_ROOT'", [$privateRoomId])
         );
     }
 
