@@ -230,6 +230,23 @@ class NotificationRepositoryTest extends KernelTestCase
         self::assertSame(1, $this->repository()->countUnreadForAccount($moderator), 'the request still counts');
     }
 
+    public function testTheBellCountsDiscussionsWithNewPostsOnTheirOwn(): void
+    {
+        self::bootKernel();
+        $account = AccountFactory::createOne();
+
+        // two posts in one discussion count as one entry
+        $this->persist($account, sourceItemId: 1, action: EntryAction::Answered, sourceItemType: 'discussion');
+        $this->persist($account, sourceItemId: 1, action: EntryAction::Answered, sourceItemType: 'discussion');
+        $this->persist($account, sourceItemId: 2, action: EntryAction::Annotated);
+
+        $summaries = $this->repository()->summariseUnreadEntryActivity($account);
+
+        self::assertCount(1, $summaries);
+        self::assertSame([0, 0, 1, 1], [$summaries[0]->created, $summaries[0]->edited, $summaries[0]->annotated, $summaries[0]->answered]);
+        self::assertSame('changed', $summaries[0]->indicatorStatus());
+    }
+
     private function repository(): NotificationRepository
     {
         return self::getContainer()->get(NotificationRepository::class);
@@ -241,6 +258,8 @@ class NotificationRepositoryTest extends KernelTestCase
         int $contextId = 5,
         string $title = 'Title',
         ?\DateTimeImmutable $createdAt = null,
+        EntryAction $action = EntryAction::Created,
+        string $sourceItemType = 'material',
     ): Notification {
         $notification = new Notification(
             $recipient,
@@ -250,9 +269,9 @@ class NotificationRepositoryTest extends KernelTestCase
             'Room',
             $createdAt ?? new \DateTimeImmutable('2026-06-01 10:00:00'),
             $sourceItemId,
-            'material',
+            $sourceItemType,
             'Actor',
-            EntryAction::Created,
+            $action,
         );
         $this->repository()->save($notification);
 

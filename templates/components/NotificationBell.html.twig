@@ -103,6 +103,7 @@
         {% if room.created > 0 %}{% set parts = parts|merge(['bell.activityCreated'|trans({'%count%': room.created}, 'notification')]) %}{% endif %}
         {% if room.edited > 0 %}{% set parts = parts|merge(['bell.activityEdited'|trans({'%count%': room.edited}, 'notification')]) %}{% endif %}
         {% if room.annotated > 0 %}{% set parts = parts|merge(['bell.activityAnnotated'|trans({'%count%': room.annotated}, 'notification')]) %}{% endif %}
+        {% if room.answered > 0 %}{% set parts = parts|merge(['bell.activityAnswered'|trans({'%count%': room.answered}, 'notification')]) %}{% endif %}
         <li>
             <a href="{{ path('app_room_home', {'roomId': room.contextId}) }}"
                style="display: block; {{ rowPadding }}{% if not loop.first or messages is not empty %} {{ rowBorder }}{% endif %}">

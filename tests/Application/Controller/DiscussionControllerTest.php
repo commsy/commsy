@@ -14,8 +14,11 @@
 namespace Tests\Application\Controller;
 
 use App\Entity\Account;
+use App\Enum\EntryAction;
+use App\Message\NotifyNewEntryMessage;
 use App\Services\LegacyEnvironment;
 use App\Utils\DiscussionService;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Tests\Application\AbstractApplicationTestCase;
 use Tests\Story\AccountStory;
 use Zenstruck\Foundry\Attribute\WithStory;
@@ -196,6 +199,93 @@ class DiscussionControllerTest extends AbstractApplicationTestCase
         $crawler = $this->client->followRedirect();
         $this->assertResponseIsSuccessful();
         $this->assertStringContainsString('Editierte Antwort', $crawler->html());
+    }
+
+    public function testANewAnswerIsAnnouncedAsANewPostOfTheDiscussion(): void
+    {
+        $discussionId = $this->createPublishedDiscussion('Neuer Beitrag');
+
+        $crawler = $this->client->request('GET', "/room/$this->roomId/discussion/$discussionId/answerform");
+        $form = $crawler->selectButton('discussion_answer[save]')->form();
+        $form['discussion_answer[description]'] = 'Ein Beitrag';
+        $this->client->submit($form);
+
+        $this->assertResponseRedirects();
+        $this->assertSame([$discussionId], $this->newPostSignals());
+    }
+
+    public function testPublishingADraftAnswerIsAnnouncedAsANewPost(): void
+    {
+        $discussionId = $this->createPublishedDiscussion('Antwort aus Entwurf');
+
+        $this->submitDraftAnswer($discussionId, 'discussion_answer[save]');
+
+        $this->assertResponseRedirects();
+        $this->assertSame([$discussionId], $this->newPostSignals());
+    }
+
+    public function testEditingAPublishedAnswerIsNoNewPost(): void
+    {
+        $discussionId = $this->createPublishedDiscussion('Antwort bearbeiten');
+        $crawler = $this->submitDraftAnswer($discussionId, 'discussion_answer[save]');
+        $this->assertSame([$discussionId], $this->newPostSignals());
+
+        // the same form again, now for the published answer
+        $this->client->request('POST', (string) $crawler->filter('form')->attr('action'), [
+            'discussion_answer' => [
+                'description' => 'Geändert',
+                'save' => '',
+                '_token' => (string) $crawler->filter('input[name="discussion_answer[_token]"]')->attr('value'),
+            ],
+        ]);
+
+        $this->assertResponseRedirects();
+        // the queue holds the signals of the last request only
+        $this->assertSame([], $this->newPostSignals(), 'only the first publication is a new post');
+    }
+
+    public function testCancellingADraftAnswerAnnouncesNothing(): void
+    {
+        $discussionId = $this->createPublishedDiscussion('Abgebrochen');
+
+        $this->submitDraftAnswer($discussionId, 'discussion_answer[cancel]');
+
+        $this->assertResponseRedirects();
+        $this->assertSame([], $this->newPostSignals());
+    }
+
+    /**
+     * Opens a draft answer and submits its form with the given button.
+     *
+     * @return \Symfony\Component\DomCrawler\Crawler the draft form page
+     */
+    private function submitDraftAnswer(int $discussionId, string $button): \Symfony\Component\DomCrawler\Crawler
+    {
+        $crawler = $this->client->request('GET', "/room/$this->roomId/discussion/$discussionId/createanswer");
+        $form = $crawler->selectButton($button)->form();
+        $form['discussion_answer[description]'] = 'Antwort';
+        $this->client->submit($form);
+
+        return $crawler;
+    }
+
+    /**
+     * @return list<int> the discussions announced with a new post by the last request
+     */
+    private function newPostSignals(): array
+    {
+        /** @var InMemoryTransport $transport */
+        $transport = self::getContainer()->get('messenger.transport.async');
+
+        $ids = [];
+        foreach ($transport->getSent() as $envelope) {
+            $message = $envelope->getMessage();
+            if ($message instanceof NotifyNewEntryMessage && EntryAction::Answered === $message->action) {
+                $ids[] = $message->sourceItemId;
+            }
+        }
+
+        return $ids;
     }
 
     private function createDiscussionAndGetId(): int

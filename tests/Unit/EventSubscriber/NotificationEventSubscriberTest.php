@@ -15,6 +15,7 @@ namespace Tests\Unit\EventSubscriber;
 
 use App\Enum\EntryAction;
 use App\Event\CommsyEditEvent;
+use App\Event\DiscussionAnsweredEvent;
 use App\Event\ItemAnnotatedEvent;
 use App\Event\ItemDeletedEvent;
 use App\Event\ItemPublishedEvent;
@@ -23,6 +24,8 @@ use App\Message\NotifyNewEntryMessage;
 use App\Notification\NotificationPayload;
 use App\Notification\NotificationPayloadFactory;
 use App\Repository\NotificationRepository;
+use cs_discussion_item;
+use cs_discussionarticle_item;
 use cs_item;
 use cs_user_item;
 use PHPUnit\Framework\TestCase;
@@ -181,6 +184,48 @@ class NotificationEventSubscriberTest extends TestCase
         $bus->expects($this->never())->method('dispatch');
 
         $this->subscriber($bus)->onAnnotated(new ItemAnnotatedEvent($this->item('discussionarticle'), $this->createMock(cs_item::class)));
+    }
+
+    public function testNewPostDispatchesAnsweredSignalForTheDiscussion(): void
+    {
+        $author = $this->createMock(cs_user_item::class);
+        $author->method('getFullName')->willReturn('Dana Post');
+
+        $discussion = $this->createMock(cs_discussion_item::class);
+        $discussion->method('getItemType')->willReturn('discussion');
+        $discussion->method('getItemID')->willReturn(80);
+        $discussion->method('getContextID')->willReturn(9);
+        $discussion->method('getTitle')->willReturn('Offene Fragen');
+        $discussion->method('getCreatorID')->willReturn(1);
+
+        $post = $this->createMock(cs_discussionarticle_item::class);
+        $post->method('getCreatorID')->willReturn(77);
+        $post->method('getCreatorItem')->willReturn($author);
+        $post->method('getModificationDate')->willReturn('2026-12-07 09:00:00');
+
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects($this->once())
+            ->method('dispatch')
+            ->with($this->callback(fn (NotifyNewEntryMessage $message): bool => 80 === $message->sourceItemId
+                && 'discussion' === $message->sourceItemType
+                && EntryAction::Answered === $message->action
+                && 'Dana Post' === $message->actorName
+                && 77 === $message->actorUserItemId
+                && 1 === $message->creatorUserItemId))
+            ->willReturn(new Envelope(new \stdClass()));
+
+        $this->subscriber($bus)->onAnswered(new DiscussionAnsweredEvent($discussion, $post));
+    }
+
+    public function testNewPostInADraftDiscussionDispatchesNothing(): void
+    {
+        $discussion = $this->createMock(cs_discussion_item::class);
+        $discussion->method('isDraft')->willReturn(true);
+
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects($this->never())->method('dispatch');
+
+        $this->subscriber($bus)->onAnswered(new DiscussionAnsweredEvent($discussion, $this->createMock(cs_discussionarticle_item::class)));
     }
 
     public function testItemDeletedRemovesItsNotifications(): void

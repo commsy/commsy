@@ -21,11 +21,13 @@ namespace App\Enum;
  * notification is the event itself and carries no action.
  *
  * Each event is logged as its own notification, so the action tells the view
- * whether to read the row as "created", "edited" or "annotated".
+ * whether to read the row as "created", "edited", "annotated" or "answered"
+ * (a new post in a discussion).
  */
 enum EntryAction: string
 {
     case Created = 'created';
     case Edited = 'edited';
     case Annotated = 'annotated';
+    case Answered = 'answered';
 }

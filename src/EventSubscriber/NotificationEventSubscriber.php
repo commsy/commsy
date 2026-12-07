@@ -15,6 +15,7 @@ namespace App\EventSubscriber;
 
 use App\Enum\EntryAction;
 use App\Event\CommsyEditEvent;
+use App\Event\DiscussionAnsweredEvent;
 use App\Event\ItemAnnotatedEvent;
 use App\Event\ItemDeletedEvent;
 use App\Event\ItemPublishedEvent;
@@ -54,7 +55,8 @@ final readonly class NotificationEventSubscriber implements EventSubscriberInter
      * set spans two enums because groups and topics are label types. Sub-items
      * (discussion article, step, section, …) are absent here on purpose: their
      * controllers dispatch the SAVE event for the parent entry, so editing a
-     * sub-item notifies about the entry it belongs to.
+     * sub-item notifies about the entry it belongs to. A new post in a
+     * discussion notifies about the discussion via DiscussionAnsweredEvent.
      */
     private const NOTIFIABLE_TYPES = [
         RubricType::Announcement->value,
@@ -79,6 +81,7 @@ final readonly class NotificationEventSubscriber implements EventSubscriberInter
             ItemPublishedEvent::NAME => 'onPublished',
             CommsyEditEvent::SAVE => 'onSaved',
             ItemAnnotatedEvent::NAME => 'onAnnotated',
+            DiscussionAnsweredEvent::NAME => 'onAnswered',
             ItemDeletedEvent::NAME => 'onItemDeleted',
         ];
     }
@@ -109,27 +112,47 @@ final readonly class NotificationEventSubscriber implements EventSubscriberInter
             return;
         }
 
-        $annotation = $event->getAnnotation();
+        $this->dispatchContribution($parent, $event->getAnnotation(), EntryAction::Annotated);
+    }
 
+    /**
+     * A new post in a discussion is activity of the discussion, attributed to
+     * the post's author.
+     */
+    public function onAnswered(DiscussionAnsweredEvent $event): void
+    {
+        // a discussion still in draft has no activity yet
+        if ($event->getDiscussion()->isDraft()) {
+            return;
+        }
+
+        $this->dispatchContribution($event->getDiscussion(), $event->getArticle(), EntryAction::Answered);
+    }
+
+    public function onItemDeleted(ItemDeletedEvent $event): void
+    {
+        $this->notificationRepository->removeForSourceItem($event->getItem()->getItemID());
+    }
+
+    /**
+     * Signals an entry that got a contribution (annotation, post); the
+     * contribution's author is the actor: notified too, but pre-read.
+     */
+    private function dispatchContribution(cs_item $parent, cs_item $contribution, EntryAction $action): void
+    {
         $this->messageBus->dispatch(new NotifyNewEntryMessage(
             $parent->getItemID(),
             $parent->getContextID(),
             $parent->getItemType(),
             $parent->getTitle(),
             $parent->getCreatorID(),
-            // The annotator is the actor: they are notified too, but pre-read.
-            $annotation->getCreatorID(),
-            $annotation->getCreatorItem()?->getFullName(),
+            $contribution->getCreatorID(),
+            $contribution->getCreatorItem()?->getFullName(),
             (bool) $parent->isNotActivated(),
-            EntryAction::Annotated,
-            $this->occurredAt($annotation),
+            $action,
+            $this->occurredAt($contribution),
             $this->payloadFactory->fromItem($parent)->toArray(),
         ));
-    }
-
-    public function onItemDeleted(ItemDeletedEvent $event): void
-    {
-        $this->notificationRepository->removeForSourceItem($event->getItem()->getItemID());
     }
 
     private function dispatchFor(cs_item $item, EntryAction $action): void

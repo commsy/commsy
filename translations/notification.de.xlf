@@ -30,6 +30,10 @@
                 <source>action.annotated</source>
                 <target>Annotiert</target>
             </trans-unit>
+            <trans-unit id="action.answered">
+                <source>action.answered</source>
+                <target>Neuer Beitrag</target>
+            </trans-unit>
             <trans-unit id="createdBy">
                 <source>createdBy</source>
                 <target>Erstellt von: %name%</target>
@@ -81,6 +85,10 @@
             <trans-unit id="bell.activityAnnotated">
                 <source>bell.activityAnnotated</source>
                 <target>%count% annotiert</target>
+            </trans-unit>
+            <trans-unit id="bell.activityAnswered">
+                <source>bell.activityAnswered</source>
+                <target>%count% mit neuem Beitrag</target>
             </trans-unit>
             <trans-unit id="bell.indicatorNew">
                 <source>bell.indicatorNew</source>

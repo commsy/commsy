@@ -107,6 +107,16 @@ final class NotificationBellTest extends WebTestCase
         self::assertSame(3, $bell->getUnreadCount());
     }
 
+    public function testTheRoomLineCountsEntriesWithNewPosts(): void
+    {
+        $this->persist($this->account, NotificationType::Entry, 'Offene Fragen', sourceItemId: 99, action: EntryAction::Answered);
+
+        $component = $this->createLiveComponent('NotificationBell', ['account' => $this->account], $this->client);
+
+        self::assertSame(1, $component->component()->getRoomActivity()[0]->answered);
+        self::assertStringContainsString('1 mit neuem Beitrag', (string) $component->render());
+    }
+
     public function testBadgeCountsEveryEntryOnceAcrossRooms(): void
     {
         $account = $this->account;

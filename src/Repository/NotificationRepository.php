@@ -62,7 +62,7 @@ class NotificationRepository extends ServiceEntityRepository
 
     /**
      * Entries with unread activity, for the bell's badge: an entry counts once,
-     * however many of its events (created, edited, annotated) are unread.
+     * however many of its events (created, edited, annotated, answered) are unread.
      */
     public function countUnreadEntries(Account $account): int
     {
@@ -281,6 +281,7 @@ class NotificationRepository extends ServiceEntityRepository
                 $room['counts'][EntryAction::Edited->value] ?? 0,
                 $room['counts'][EntryAction::Annotated->value] ?? 0,
                 new \DateTimeImmutable($room['newest']),
+                $room['counts'][EntryAction::Answered->value] ?? 0,
             );
         }
 

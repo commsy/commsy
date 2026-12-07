@@ -133,6 +133,19 @@ final class NotificationPanelTest extends WebTestCase
         self::assertSame('Last Editor', $crawler->filter('img.cs-comment-thumbnail')->attr('title'));
     }
 
+    public function testANewPostIsNamedAsSuch(): void
+    {
+        $account = $this->account;
+        $this->persist($account, sourceItemId: 700, title: 'Offene Fragen', action: EntryAction::Answered, createdAt: new \DateTimeImmutable('2026-06-01 10:00:00'), actorName: 'Dana Post');
+        $this->persist($account, sourceItemId: 700, title: 'Offene Fragen', action: EntryAction::Answered, createdAt: new \DateTimeImmutable('2026-06-02 10:00:00'), actorName: 'Eli Antwort');
+
+        $crawler = $this->createLiveComponent('NotificationPanel', ['account' => $account], $this->client)->render()->crawler();
+
+        self::assertStringContainsString('Neuer Beitrag von Eli Antwort', $crawler->filter('h4.uk-comment-title + .uk-comment-meta')->text());
+        // the event icons below the headline, one per post
+        self::assertCount(2, $crawler->filter('i.uk-icon-reply'));
+    }
+
     public function testMarkAllReadClearsTheUnreadState(): void
     {
         $account = $this->account;

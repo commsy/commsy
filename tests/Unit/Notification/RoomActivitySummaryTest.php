@@ -28,10 +28,11 @@ class RoomActivitySummaryTest extends TestCase
     {
         self::assertSame('changed', $this->summary(created: 0, edited: 2, annotated: 0)->indicatorStatus());
         self::assertSame('changed', $this->summary(created: 0, edited: 0, annotated: 1)->indicatorStatus());
+        self::assertSame('changed', $this->summary(created: 0, edited: 0, annotated: 0, answered: 2)->indicatorStatus());
     }
 
-    private function summary(int $created, int $edited, int $annotated): RoomActivitySummary
+    private function summary(int $created, int $edited, int $annotated, int $answered = 0): RoomActivitySummary
     {
-        return new RoomActivitySummary(99, 'Projektraum', $created, $edited, $annotated, new \DateTimeImmutable('2026-06-01 10:00:00'));
+        return new RoomActivitySummary(99, 'Projektraum', $created, $edited, $annotated, new \DateTimeImmutable('2026-06-01 10:00:00'), $answered);
     }
 }

@@ -24,6 +24,7 @@ use App\Action\MarkRead\MarkReadAction;
 use App\Action\Pin\PinAction;
 use App\Action\Pin\UnpinAction;
 use App\Event\CommsyEditEvent;
+use App\Event\DiscussionAnsweredEvent;
 use App\Filter\DiscussionFilterType;
 use App\Form\DataTransformer\DiscussionarticleTransformer;
 use App\Form\DataTransformer\DiscussionTransformer;
@@ -587,6 +588,8 @@ class DiscussionController extends BaseController
                 $answer->setPosition($newPosition);
                 $answer->setPrivateEditing(false);
                 $answer->save();
+
+                $this->eventDispatcher->dispatch(new DiscussionAnsweredEvent($discussion, $answer), DiscussionAnsweredEvent::NAME);
             }
 
             return $this->redirectToRoute('app_discussion_detail', [
@@ -670,7 +673,9 @@ class DiscussionController extends BaseController
             if ($form->get('save')->isClicked()) {
                 $article = $transformer->applyTransformation($article, $form->getData());
 
-                if ($item->isDraft()) {
+                // a draft here is a new post being published, not an edit
+                $published = $item->isDraft();
+                if ($published) {
                     $item->setDraftStatus(0);
                     $item->saveAsItem();
                 }
@@ -679,6 +684,11 @@ class DiscussionController extends BaseController
                 $article->setModificatorItem($this->legacyEnvironment->getCurrentUserItem());
 
                 $article->save();
+
+                $discussion = $published ? $this->discussionService->getDiscussion($article->getDiscussionID()) : null;
+                if (null !== $discussion) {
+                    $this->eventDispatcher->dispatch(new DiscussionAnsweredEvent($discussion, $article), DiscussionAnsweredEvent::NAME);
+                }
             } else {
                 if ($form->get('cancel')->isClicked()) {
                     // Draft cancel: the article was freshly created and saved with

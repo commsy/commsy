@@ -30,13 +30,14 @@ final readonly class RoomActivitySummary
         public int $edited,
         public int $annotated,
         public \DateTimeImmutable $newestAt,
+        public int $answered = 0,
     ) {
     }
 
     /**
      * Which "!" the bell shows for this room, in the red/amber convention the
      * rubric lists and the activity panels already use: red as soon as one entry
-     * is new, amber when existing entries were only changed or annotated.
+     * is new, amber when existing entries were only changed, annotated or answered.
      */
     public function indicatorStatus(): string
     {
