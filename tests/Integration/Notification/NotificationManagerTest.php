@@ -21,6 +21,7 @@ use App\Enum\EntryAction;
 use App\Message\NotifyNewEntryMessage;
 use App\Notification\NotificationManager;
 use App\Repository\NotificationRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Tests\Factory\AccountFactory;
 use Tests\Factory\RoomFactory;
@@ -219,6 +220,54 @@ class NotificationManagerTest extends KernelTestCase
         self::assertContains($creator->getAccount()->getId(), $recipientIds, 'the creator sees their own deactivated entry');
     }
 
+    /**
+     * "Hide" keeps a rubric in the navigation but out of the start page's list
+     * of newest entries; that holds for every kind of activity on its entries.
+     */
+    #[DataProvider('actions')]
+    public function testHiddenRubricProducesNoActivity(EntryAction $action): void
+    {
+        $room = $this->createRoom('material_show,date_hide,user_show');
+        $creator = $this->member($room, $this->account);
+        $this->member($room, $this->newAccount());
+
+        $this->manager()->notifyNewEntry($this->signal($room, $creator, sourceItemId: 21, type: 'date', action: $action));
+
+        self::assertCount(0, $this->repository()->findAll());
+    }
+
+    /**
+     * @return iterable<string, array{EntryAction}>
+     */
+    public static function actions(): iterable
+    {
+        foreach (EntryAction::cases() as $action) {
+            yield $action->value => [$action];
+        }
+    }
+
+    public function testRubricTheRoomDoesNotOfferProducesNoActivity(): void
+    {
+        $room = $this->createRoom('material_show,user_show');
+        $creator = $this->member($room, $this->account);
+        $this->member($room, $this->newAccount());
+
+        $this->manager()->notifyNewEntry($this->signal($room, $creator, sourceItemId: 22, type: 'date'));
+
+        self::assertCount(0, $this->repository()->findAll());
+    }
+
+    public function testShownRubricBesideAHiddenOneStillNotifies(): void
+    {
+        $room = $this->createRoom('material_show,date_hide,user_show');
+        $creator = $this->member($room, $this->account);
+        $this->member($room, $this->newAccount());
+
+        $this->manager()->notifyNewEntry($this->signal($room, $creator, sourceItemId: 23, type: 'material'));
+
+        self::assertCount(2, $this->repository()->findAll());
+    }
+
     private function manager(): NotificationManager
     {
         return self::getContainer()->get(NotificationManager::class);
@@ -229,13 +278,17 @@ class NotificationManagerTest extends KernelTestCase
         return self::getContainer()->get(NotificationRepository::class);
     }
 
-    private function createRoom(): Room
+    /**
+     * @param string|null $rubrics the room's rubric settings; null keeps its type's default
+     */
+    private function createRoom(?string $rubrics = null): Room
     {
         $portal = $this->account->getPortal();
 
         return RoomFactory::new()->project()->create([
             'contextId' => $portal?->getId(),
             'portal' => $portal,
+            ...($rubrics !== null ? ['extras' => ['HOMECONF' => $rubrics]] : []),
         ]);
     }
 

@@ -20,6 +20,7 @@ use App\Message\NotifyNewEntryMessage;
 use App\Repository\NotificationRepository;
 use App\Repository\RoomRepository;
 use App\Repository\UserRepository;
+use App\Room\RubricVisibility;
 use App\Security\Permission\Checker\ItemViewChecker;
 use App\Security\Permission\Subject\ItemViewSubject;
 use Doctrine\ORM\EntityManagerInterface;
@@ -39,6 +40,9 @@ use function Symfony\Component\Clock\now;
  * the signal snapshot rather than re-loading the rubric entity (which may
  * already be gone by the time the async handler runs); the room is looked up once
  * for both the title and the deleted-context flag.
+ *
+ * A rubric the room hides (or no longer offers) produces no activity: its
+ * entries stay out of the start page's list, as the room settings promise.
  */
 class NotificationManager
 {
@@ -63,6 +67,11 @@ class NotificationManager
         }
 
         $room = $this->roomRepository->find($signal->contextId);
+
+        if ($room !== null
+            && RubricVisibility::Show !== $room->getRubricConfiguration()->visibilityOf($signal->sourceItemType)) {
+            return;
+        }
 
         $subject = new ItemViewSubject(
             itemId: $signal->sourceItemId,
