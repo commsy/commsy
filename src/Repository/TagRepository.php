@@ -56,6 +56,36 @@ class TagRepository extends ServiceEntityRepository
     }
 
     /**
+     * The live parent and sorting place of a category in the tree, null when it
+     * has no parent. Read through DBAL: the mapping types `sorting_place` as a
+     * boolean.
+     *
+     * @return array{parent: int, place: ?int}|null
+     */
+    public function findPlaceInTree(int $tagId): ?array
+    {
+        $row = $this->getEntityManager()->getConnection()->createQueryBuilder()
+            ->select('from_item_id', 'sorting_place')
+            ->from('tag2tag')
+            ->where('to_item_id = :tagId')
+            ->andWhere('deletion_date IS NULL')
+            ->andWhere('deleter_id IS NULL')
+            ->setParameter('tagId', $tagId)
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchAssociative();
+
+        if (false === $row) {
+            return null;
+        }
+
+        return [
+            'parent' => (int) $row['from_item_id'],
+            'place' => null !== $row['sorting_place'] ? (int) $row['sorting_place'] : null,
+        ];
+    }
+
+    /**
      * The room's categories as a tree, ordered by title at every level.
      *
      * Legacy leaves the order of a level undefined, so it is fixed here: an

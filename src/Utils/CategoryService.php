@@ -13,6 +13,7 @@
 
 namespace App\Utils;
 
+use App\Repository\TagRepository;
 use App\Services\CurrentContextResolver;
 use App\Services\CurrentUserResolver;
 use App\Services\LegacyEnvironment;
@@ -26,6 +27,7 @@ class CategoryService
         private readonly TagDeleter $tagDeleter,
         private readonly CurrentUserResolver $currentUserResolver,
         private readonly CurrentContextResolver $currentContextResolver,
+        private readonly TagRepository $tagRepository,
     ) {
     }
 
@@ -50,7 +52,7 @@ class CategoryService
     {
         $tagItem = $this->getTag($tagId);
         $tagItem->setTitle($newTitle);
-        $tagItem->save();
+        $this->saveAsCurrentUser($tagItem);
     }
 
     public function getTags($roomId): array
@@ -180,7 +182,7 @@ class CategoryService
         foreach (array_merge($childrenIdsOne, $childrenIdsTwo) as $childId) {
             $child = $tagManager->getItem($childId);
             $child->setPosition($newId, $count);
-            $child->save();
+            $this->saveAsCurrentUser($child);
             unset($child);
             ++$count;
         }
@@ -205,15 +207,29 @@ class CategoryService
                 continue;
             }
 
-            // persist new position
+            // persist the position only if it changed: saving makes the user the modifier
             $tagItem = $tagManager->getItem($tagInformation['itemId']);
-            $tagItem->setPosition($rootItem->getItemId(), $position + 1);
-            $tagItem->save();
+            $placeInTree = ['parent' => (int) $rootItem->getItemId(), 'place' => $position + 1];
+            if ($this->tagRepository->findPlaceInTree((int) $tagItem->getItemID()) !== $placeInTree) {
+                $tagItem->setPosition($placeInTree['parent'], $placeInTree['place']);
+                $this->saveAsCurrentUser($tagItem);
+            }
 
             if (!empty($tagInformation['children'])) {
                 $this->updateTree($tagInformation['children'], $tagItem, $tagManager, $roomId);
             }
         }
+    }
+
+    /**
+     * Saves a changed category with the current user as modifier. Without it the
+     * save falls back to the stored modifier or creator, which fails once that
+     * user is gone.
+     */
+    private function saveAsCurrentUser(cs_tag_item $tag): void
+    {
+        $tag->setModificatorItem($this->legacyEnvironment->getEnvironment()->getCurrentUserItem());
+        $tag->save();
     }
 
     private function buildTagArray(cs_tag_item $item, int $level = 0): array

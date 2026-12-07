@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Utils;
 
 use App\Entity\User;
+use App\Repository\TagRepository;
 use App\Services\CurrentContextResolver;
 use App\Services\CurrentUserResolver;
 use App\Services\LegacyEnvironment;
@@ -66,7 +67,7 @@ final class CategoryServiceTest extends TestCase
 
         $currentContextResolver = $this->createMock(CurrentContextResolver::class);
 
-        $service = new CategoryService($legacyEnvironment, $tagDeleter, $currentUserResolver, $currentContextResolver);
+        $service = new CategoryService($legacyEnvironment, $tagDeleter, $currentUserResolver, $currentContextResolver, $this->createStub(TagRepository::class));
         $service->removeTag((string) $tagId, $roomId);
     }
 
@@ -92,7 +93,7 @@ final class CategoryServiceTest extends TestCase
 
         $currentContextResolver = $this->createMock(CurrentContextResolver::class);
 
-        $service = new CategoryService($legacyEnvironment, $tagDeleter, $currentUserResolver, $currentContextResolver);
+        $service = new CategoryService($legacyEnvironment, $tagDeleter, $currentUserResolver, $currentContextResolver, $this->createStub(TagRepository::class));
         $service->removeTag($tagId, $roomId);
     }
 }
