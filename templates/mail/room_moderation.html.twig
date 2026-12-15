@@ -24,7 +24,9 @@
 
 {{ 'mail.room_moderation.body.details'|trans({}, 'mail') }}:<br/>
 {{ 'mail.room_moderation.body.details.name'|trans({}, 'mail') }}: {{ room.title }}<br/>
-{{ 'mail.room_moderation.body.details.editor'|trans({}, 'mail') }}: {{ editorName }}<br/>
+{% if editorName %}
+    {{ 'mail.room_moderation.body.details.editor'|trans({}, 'mail') }}: {{ editorName }}<br/>
+{% endif %}
 
 {% if changeType != 'delete' %}
     <a href="{{ url('app_room_home', { 'roomId': room.itemId }) }}">
