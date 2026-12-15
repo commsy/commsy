@@ -376,6 +376,7 @@ class RoomController extends AbstractController
      */
     #[Route(path: '/room/{roomId}/all/create', requirements: ['itemId' => '\d+'])]
     #[IsGranted('ITEM_NEW')]
+    #[IsGranted(ContextCreateVoter::CONTEXT_CREATE)]
     public function create(
         Request $request,
         RoomService $roomService,

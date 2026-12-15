@@ -18,6 +18,7 @@ namespace Tests\Unit\Security;
 use App\Entity\Account;
 use App\Entity\AuthSource;
 use App\Entity\User;
+use App\Repository\UserRepository;
 use App\Security\Authorization\Voter\ContextCreateVoter;
 use App\Services\CurrentUserResolver;
 use App\Utils\RequestContext;
@@ -41,6 +42,7 @@ final class ContextCreateVoterDecideTest extends TestCase
             $this->createMock(CurrentUserResolver::class),
             $this->createMock(RequestContext::class),
             $this->createMock(RequestStack::class),
+            $this->createMock(UserRepository::class),
         );
     }
 

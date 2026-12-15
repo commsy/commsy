@@ -15,6 +15,7 @@ namespace App\Security\Authorization\Voter;
 
 use App\Entity\Account;
 use App\Entity\User;
+use App\Repository\UserRepository;
 use App\Services\CurrentUserResolver;
 use App\Utils\RequestContext;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -50,6 +51,7 @@ class ContextCreateVoter extends Voter
         private readonly CurrentUserResolver $currentUserResolver,
         private readonly RequestContext $requestContext,
         private readonly RequestStack $requestStack,
+        private readonly UserRepository $userRepository,
     ) {
     }
 
@@ -64,10 +66,13 @@ class ContextCreateVoter extends Voter
         // actor in the current context — the legacy method had no param).
         // It only gathers the ambient inputs and delegates the decision to
         // the pure, directly testable/reusable decide().
+        $account = $this->currentUserResolver->getAccount();
+
         return $this->decide(
             $this->currentUserResolver->getUser(),
-            $this->currentUserResolver->getAccount(),
+            $account,
             $this->currentContextIsPortal(),
+            $this->portalProfile($account),
         );
     }
 
@@ -76,7 +81,7 @@ class ContextCreateVoter extends Voter
      * it is unit-testable and reusable for "could THIS user/account
      * create a context" questions without a request/token.
      */
-    public function decide(?User $user, ?Account $account, bool $contextIsPortal): bool
+    public function decide(?User $user, ?Account $account, bool $contextIsPortal, ?User $portalProfile = null): bool
     {
         // 1. guest: no account, or an account with no (non-deleted)
         //    membership in the current context — legacy leaves the empty
@@ -95,9 +100,12 @@ class ContextCreateVoter extends Voter
             return true;
         }
 
-        // 4. per-user extra, replicating the legacy ": string" coercion
-        $raw = ($user->getExtras() ?? [])['IS_ALLOWED_TO_CREATE_CONTEXT'] ?? 'standard';
-        $value = is_string($raw) ? $raw : (string) $raw;
+        // 4. per-user extra: the account administration sets it on the portal
+        //    profile, older versions also left it on single room profiles
+        $value = $this->choiceOf($portalProfile);
+        if ('standard' === $value) {
+            $value = $this->choiceOf($user);
+        }
 
         if ('standard' !== $value) {
             // legacy: `-1 == $value` (loose) — "-1" denies, "1"/"" allow
@@ -105,6 +113,23 @@ class ContextCreateVoter extends Voter
         }
 
         return (bool) $account->getAuthSource()?->getCreateRoom();
+    }
+
+    /**
+     * The stored choice, replicating the legacy ": string" coercion.
+     */
+    private function choiceOf(?User $profile): string
+    {
+        return (string) (($profile?->getExtras() ?? [])['IS_ALLOWED_TO_CREATE_CONTEXT'] ?? 'standard');
+    }
+
+    private function portalProfile(?Account $account): ?User
+    {
+        $portalId = $account?->getPortal()?->getId();
+
+        return null === $portalId
+            ? null
+            : $this->userRepository->findByAccountIdAndContext($account->getId(), $portalId);
     }
 
     private function currentContextIsPortal(): bool
