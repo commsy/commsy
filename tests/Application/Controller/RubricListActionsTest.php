@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace Tests\Application\Controller;
 
+use App\Entity\Discussions;
 use App\Entity\Room;
 use App\Entity\Todos;
 use App\Entity\User;
@@ -25,6 +26,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Application\AbstractApplicationTestCase;
+use Tests\Factory\DiscussionArticleFactory;
 use Tests\Factory\StepFactory;
 use Tests\Story\AccountStory;
 use Zenstruck\Foundry\Attribute\WithStory;
@@ -136,6 +138,20 @@ class RubricListActionsTest extends AbstractApplicationTestCase
 
         $this->assertResponseIsSuccessful();
         $this->assertGreaterThan(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM reader WHERE item_id = ?', [$itemId]));
+    }
+
+    public function testMarkReadCoversTheAnswersOfADiscussion(): void
+    {
+        $discussionId = $this->createEntry('discussion');
+        $answerId = $this->createAnswer($discussionId);
+        $this->connection()->executeStatement('DELETE FROM reader WHERE item_id IN (?, ?)', [$discussionId, $answerId]);
+
+        $this->act('discussion', 'markread', $discussionId);
+
+        $this->assertResponseIsSuccessful();
+        foreach ([$discussionId, $answerId] as $itemId) {
+            $this->assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM reader WHERE item_id = ?', [$itemId]));
+        }
     }
 
     #[DataProvider('markable')]
@@ -299,6 +315,23 @@ class RubricListActionsTest extends AbstractApplicationTestCase
             'room' => $entityManager->find(Room::class, $this->roomId),
             'creator' => $entityManager->find(User::class, $creatorId),
         ])->getItemId();
+    }
+
+    private function createAnswer(int $discussionId): int
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $creatorId = (int) $this->connection()->fetchOne('SELECT creator_id FROM discussions WHERE item_id = ?', [$discussionId]);
+
+        $attributes = [
+            'discussion' => $entityManager->find(Discussions::class, $discussionId),
+            'room' => $entityManager->find(Room::class, $this->roomId),
+            'creator' => $entityManager->find(User::class, $creatorId),
+            'position' => '1',
+        ];
+        // the factory saves the answer itself, the managed discussion must not see it as new
+        $entityManager->clear();
+
+        return (int) DiscussionArticleFactory::createOne($attributes)->getItemId();
     }
 
     private function createEntry(string $rubric): int

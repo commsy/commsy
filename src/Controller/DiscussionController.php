@@ -21,6 +21,7 @@ use App\Action\Mark\CategorizeAction;
 use App\Action\Mark\HashtagAction;
 use App\Action\Mark\MarkAction;
 use App\Action\MarkRead\MarkReadAction;
+use App\Action\MarkRead\MarkReadDiscussion;
 use App\Action\Pin\PinAction;
 use App\Action\Pin\UnpinAction;
 use App\Event\CommsyEditEvent;
@@ -921,10 +922,12 @@ class DiscussionController extends BaseController
     public function xhrMarkRead(
         Request $request,
         MarkReadAction $markReadAction,
+        MarkReadDiscussion $markReadDiscussion,
         int $roomId
     ): Response {
         $room = $this->getRoom($roomId);
         $items = $this->getItemsForActionRequest($room, $request);
+        $markReadAction->setMarkReadStrategy($markReadDiscussion);
 
         return $markReadAction->execute($room, $items);
     }
