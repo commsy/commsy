@@ -99,6 +99,35 @@ class SecurityControllerTest extends AbstractApplicationTestCase
         $this->assertResponseIsSuccessful();
     }
 
+    public function testRequestingAPasswordResetSendsTheLink(): void
+    {
+        /** @var Account $account */
+        $account = AccountStory::get('account');
+        $portalId = $account->getPortal()->getId();
+
+        $this->client->request('GET', "/login/{$portalId}/request_password_reset");
+        $this->client->submitForm('request_pw_reset[submit]', [
+            'request_pw_reset[username]' => $account->getUsername(),
+        ]);
+
+        self::assertResponseRedirects();
+        self::assertEmailCount(1);
+        self::assertEmailAddressContains(self::getMailerMessage(), 'To', $account->getEmail());
+    }
+
+    public function testRequestingAPasswordResetForAnUnknownNameIsRefused(): void
+    {
+        $portalId = AccountStory::get('account')->getPortal()->getId();
+
+        $this->client->request('GET', "/login/{$portalId}/request_password_reset");
+        $this->client->submitForm('request_pw_reset[submit]', [
+            'request_pw_reset[username]' => 'nobody-of-this-name',
+        ]);
+
+        self::assertResponseIsUnprocessable();
+        self::assertEmailCount(0);
+    }
+
     public function testPasswordResetWithUnknownTokenRedirectsToLogin(): void
     {
         /** @var Account $account */
