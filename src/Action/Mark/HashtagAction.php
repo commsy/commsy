@@ -45,10 +45,6 @@ class HashtagAction implements ActionInterface
             throw new Exception('no hashtag IDs given');
         }
 
-        if (empty($items)) {
-            throw new Exception('no items given');
-        }
-
         // the items come from the request: act only on those one may change
         $items = $this->permittedItems->editable($items);
 

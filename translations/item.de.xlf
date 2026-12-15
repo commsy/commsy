@@ -68,11 +68,11 @@
             </trans-unit>
             <trans-unit id="pinSuccess">
                 <source>Entry pinned|%count% entries pinned</source>
-                <target>Eintrag zu gepinnten Einträgen hinzugefügt|%count% Einträge zu gepinnten Einträgen hinzugefügt</target>
+                <target>{0} Keinen Eintrag zu gepinnten Einträgen hinzugefügt|Eintrag zu gepinnten Einträgen hinzugefügt|%count% Einträge zu gepinnten Einträgen hinzugefügt</target>
             </trans-unit>
             <trans-unit id="unpinSuccess">
                 <source>Entry unpinned|%count% entries unpinned</source>
-                <target>Eintrag aus gepinnten Einträgen entfernt|%count% Einträge aus gepinnten Einträgen entfernt</target>
+                <target>{0} Keinen Eintrag aus gepinnten Einträgen entfernt|Eintrag aus gepinnten Einträgen entfernt|%count% Einträge aus gepinnten Einträgen entfernt</target>
             </trans-unit>
             <trans-unit id="exportToWordpress">
                 <source>Export to Wordpress</source>

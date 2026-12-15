@@ -224,7 +224,8 @@ abstract class BaseController extends AbstractController
         if (!empty($positiveItemIds) && $positiveItemIds[0]) {
             $itemTemp = $positiveItemIds[0];
             $itemTemp = $this->itemService->getTypedItem($itemTemp);
-            if ($itemTemp->getContextID() !== $room->getItemID()) {
+            // the entry may be gone by now
+            if (null !== $itemTemp && $itemTemp->getContextID() !== $room->getItemID()) {
                 $room = $this->getRoom($itemTemp->getContextID());
             }
         }

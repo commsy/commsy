@@ -19,7 +19,10 @@ use App\Entity\Account;
 use App\Entity\Materials;
 use App\Entity\Room;
 use App\Entity\User;
+use App\Utils\CategoryService;
+use App\Utils\LabelService;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Application\AbstractApplicationTestCase;
 use Tests\Factory\AccountFactory;
 use Tests\Factory\MaterialFactory;
@@ -102,6 +105,40 @@ final class BulkActionRoomBoundaryTest extends AbstractApplicationTestCase
         $row = $this->connection->fetchAssociative('SELECT pinned, activation_date FROM items WHERE item_id = ?', [$this->foreign->getItemId()]);
         self::assertSame(0, (int) $row['pinned']);
         self::assertNull($row['activation_date']);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function actionsOnEntries(): iterable
+    {
+        foreach (['pin', 'unpin', 'categorize', 'hashtag'] as $action) {
+            yield $action => [$action];
+        }
+    }
+
+    #[DataProvider('actionsOnEntries')]
+    public function testAnActionOnNoVisibleEntryAnswersWithoutAnError(string $action): void
+    {
+        $roomId = (int) $this->room->getItemId();
+        // a category needs a person acting in the room
+        $this->client->request('GET', "/room/$roomId");
+        $choice = match ($action) {
+            'categorize' => self::getContainer()->get(CategoryService::class)->addTag('Kategorie', $roomId)->getItemID(),
+            'hashtag' => self::getContainer()->get(LabelService::class)->getNewHashtag('Schlagwort', $roomId)->getItemID(),
+            default => null,
+        };
+
+        foreach ([$this->foreign->getItemId(), 999999999] as $itemId) {
+            $this->client->xmlHttpRequest('POST', "/room/$roomId/material/xhr/$action", [
+                'action' => $action,
+                'positiveItemIds' => [$itemId],
+                'payload' => null === $choice ? [] : ['choices' => [$choice]],
+            ]);
+
+            self::assertResponseIsSuccessful();
+            self::assertMatchesRegularExpression('/Keinen Eintrag|No entry/', (string) $this->client->getResponse()->getContent());
+        }
     }
 
     public function testAnOwnEntryIsStillPinned(): void

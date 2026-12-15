@@ -18,7 +18,6 @@ use App\Action\PermittedItems;
 use App\Http\JsonDataResponse;
 use cs_item;
 use cs_room_item;
-use Exception;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -33,10 +32,6 @@ class PinAction implements ActionInterface
      */
     public function execute(cs_room_item $roomItem, array $items): Response
     {
-        if (empty($items)) {
-            throw new Exception('no items given');
-        }
-
         // the items come from the request: act only on those one may change
         $items = $this->permittedItems->pinnable($items);
 
