@@ -33,6 +33,7 @@ class ErrorTest extends AbstractApplicationTestCase
 
     public function testGeneric(): void
     {
+        $this->expectServerError();
         $this->client->request('GET', '/_error/500');
         $this->assertResponseStatusCodeSame(500);
         // TODO: This does currently not work

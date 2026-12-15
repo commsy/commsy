@@ -79,7 +79,6 @@ final class ProfilePagesAreOwnTest extends AbstractApplicationTestCase
         $form['room_profile_address[street]'] = 'Anderswo 1';
         $this->client->request('POST', "/room/{$this->room->getItemId()}/user/{$this->member->getItemId()}/address", $form->getPhpValues());
 
-        self::assertNotSame(500, $this->client->getResponse()->getStatusCode());
         self::assertSame($before, $profiles());
     }
 

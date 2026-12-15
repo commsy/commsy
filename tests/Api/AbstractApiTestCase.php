@@ -16,6 +16,7 @@ namespace Tests\Api;
 use ApiPlatform\Symfony\Bundle\Test\ApiTestCase;
 use ApiPlatform\Symfony\Bundle\Test\Client;
 use Symfony\Component\HttpFoundation\Request;
+use Tests\Support\FailOnServerErrorBrowser;
 
 abstract class AbstractApiTestCase extends ApiTestCase
 {
@@ -29,6 +30,16 @@ abstract class AbstractApiTestCase extends ApiTestCase
          * https://github.com/lexik/LexikJWTAuthenticationBundle/issues/1237
          */
         (new Request())->setFormat('json', ['application/json']);
+    }
+
+    /**
+     * Lets the next request of the client answer 500, which fails the test otherwise.
+     */
+    protected function expectServerError(Client $client): void
+    {
+        $browser = $client->getKernelBrowser();
+        $this->assertInstanceOf(FailOnServerErrorBrowser::class, $browser);
+        $browser->expectServerError();
     }
 
     protected function createClientWithCredentials($token = null): Client

@@ -116,6 +116,7 @@ class OidcControllerTest extends AbstractApplicationTestCase
         // The controller throws by design — it is never reached because
         // the firewall intercepts the request first. Hitting it directly
         // (with no firewall match) surfaces a 500.
+        $this->expectServerError();
         $this->client->request('GET', '/login/server/auth/oidc/check');
         $this->assertResponseStatusCodeSame(500);
     }

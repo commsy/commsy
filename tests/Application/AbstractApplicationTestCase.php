@@ -15,6 +15,7 @@ namespace Tests\Application;
 
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Tests\Support\FailOnServerErrorBrowser;
 
 class AbstractApplicationTestCase extends WebTestCase
 {
@@ -39,6 +40,15 @@ class AbstractApplicationTestCase extends WebTestCase
 
         $this->client = static::createClient(['debug' => false]);
         $this->client->disableReboot();
+    }
+
+    /**
+     * Lets the next request answer 500, which fails the test otherwise.
+     */
+    protected function expectServerError(): void
+    {
+        $this->assertInstanceOf(FailOnServerErrorBrowser::class, $this->client);
+        $this->client->expectServerError();
     }
 
     protected function loginAsRoot(): void

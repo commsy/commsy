@@ -51,7 +51,6 @@ final class SystemGroupFollowsTheRoomTest extends AbstractApplicationTestCase
 
         $this->client->request('GET', "/room/$roomId/group/{$group->getItemId()}/$action");
 
-        self::assertLessThan(500, $this->client->getResponse()->getStatusCode());
         self::assertSame($members, $this->membersOf($group->getItemId()));
     }
 

@@ -94,6 +94,15 @@ when@test:
         Tests\Factory\:
             resource: '../tests/Factory'
 
+        # Every request of a test fails it on an unexpected 500.
+        test.client:
+            class: Tests\Support\FailOnServerErrorBrowser
+            public: true
+            shared: false
+            autowire: false
+            autoconfigure: false
+            arguments: ['@kernel', '%test.client.parameters%', '@test.client.history', '@test.client.cookiejar']
+
         # Tests never talk to a search server: searches are answered by a
         # stand-in that is told its hits.
         Tests\Support\Search\FakeSearchServer:

@@ -67,6 +67,7 @@ class WOPITest extends AbstractApiTestCase
         $token = $this->tokenGenerator->generateToken($this->account, $file, WOPIPermission::VIEW);
 
         $client = static::createClient();
+        $this->expectServerError($client);
         $client->request('POST', "/api/v2/wopi/files/{$file->getFilesId()}", [
             'auth_bearer' => $token,
             'headers' => [
@@ -76,6 +77,7 @@ class WOPITest extends AbstractApiTestCase
         ]);
         $this->assertResponseStatusCodeSame(500);
 
+        $this->expectServerError($client);
         $client->request('POST', "/api/v2/wopi/files/{$file->getFilesId()}", [
             'auth_bearer' => $token,
             'headers' => [
@@ -86,6 +88,7 @@ class WOPITest extends AbstractApiTestCase
         ]);
         $this->assertResponseStatusCodeSame(500);
 
+        $this->expectServerError($client);
         $client->request('POST', "/api/v2/wopi/files/{$file->getFilesId()}", [
             'auth_bearer' => $token,
             'headers' => [
@@ -374,6 +377,7 @@ class WOPITest extends AbstractApiTestCase
         $file = FilesFactory::createOne(['lockingId' => null]);
         $token = $this->tokenGenerator->generateToken($this->account, $file, WOPIPermission::EDIT);
         $client = static::createClient();
+        $this->expectServerError($client);
         $client->request('POST', "/api/v2/wopi/files/{$file->getFilesId()}/contents", [
             'auth_bearer' => $token,
             'headers' => [
